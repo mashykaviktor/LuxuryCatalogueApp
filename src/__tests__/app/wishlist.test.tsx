@@ -9,7 +9,7 @@ import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 
-import Wishlist from './wishlist';
+import Wishlist from '@/app/wishlist';
 
 async function renderWishlist() {
   const queryClient = new QueryClient({

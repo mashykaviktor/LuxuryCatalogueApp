@@ -8,7 +8,7 @@ import { createCatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 
-import Catalogue from './index';
+import Catalogue from '@/app/index';
 
 async function renderCatalogue(products: unknown = fixtures) {
   const queryClient = new QueryClient({

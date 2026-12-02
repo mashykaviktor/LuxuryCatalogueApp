@@ -9,7 +9,7 @@ import { createCatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 
-import ProductDetail from './[id]';
+import ProductDetail from '@/app/product/[id]';
 
 let mockId = fixtures[0]!.id;
 
