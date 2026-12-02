@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+
+
 import { ApiProvider, productKeys } from '@/api/queries';
 import { createCatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
@@ -34,12 +36,17 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   };
 });
 
-async function renderWishlist() {
+async function renderWishlist({ seedListCache = true, products = fixtures }: {
+  seedListCache?: boolean;
+  products?: unknown;
+} = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  queryClient.setQueryData(productKeys.list(), fixtures);
-  const api = createCatalogueApi({ latencyMs: 0 });
+  if (seedListCache) {
+    queryClient.setQueryData(productKeys.list(), fixtures);
+  }
+  const api = createCatalogueApi({ latencyMs: 0, products });
 
   function Wrapper({ children }: { children: ReactNode }) {
     return (
@@ -76,6 +83,21 @@ test("lists wishlisted products in the store's order", async () => {
 
   const nameNodes = screen.getAllByText(new RegExp(`^(${first.name}|${second.name})$`));
   expect(nameNodes.map((node) => node.props.children)).toEqual([first.name, second.name]);
+
+  await unmount();
+});
+
+test('shows an error state instead of a silent empty list when the fetch fails', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+  const { unmount } = await renderWishlist({
+    seedListCache: false,
+    products: [{ not: 'a valid product' }],
+  });
+
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+  });
+  expect(screen.queryByText('Your wishlist is empty')).not.toBeOnTheScreen();
 
   await unmount();
 });

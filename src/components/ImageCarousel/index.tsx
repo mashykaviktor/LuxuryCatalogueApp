@@ -53,7 +53,11 @@ export function ImageCarousel({ images, label }: { images: string[]; label: stri
   const startX = useSharedValue(0);
 
   function goTo(next: number) {
-    const clamped = Math.min(Math.max(next, 0), images.length - 1);
+    // images is never actually empty in this app (schema.ts enforces
+    // images.min(1)), but clamping the upper bound at 0 rather than -1
+    // keeps this correct even if ImageCarousel were ever reused somewhere
+    // that doesn't guarantee that.
+    const clamped = Math.min(Math.max(next, 0), Math.max(images.length - 1, 0));
     setActiveIndex(clamped);
     translateX.value = withSpring(-clamped * pageWidthSV.value);
   }

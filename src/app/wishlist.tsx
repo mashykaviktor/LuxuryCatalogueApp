@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProducts } from '@/api/queries';
 import type { Product } from '@/api/schema';
 import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/ErrorState';
 import { formatPrice } from '@/lib/money';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
@@ -102,7 +103,7 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
 export default function Wishlist() {
   const ids = useWishlistStore((state) => state.ids);
   const remove = useWishlistStore((state) => state.remove);
-  const { data, isPending } = useProducts();
+  const { data, isPending, isError, refetch } = useProducts();
   const insets = useSafeAreaInsets();
 
   const productsById = new Map(data?.map((product) => [product.id, product]));
@@ -129,6 +130,8 @@ export default function Wishlist() {
             Loading…
           </Text>
         </View>
+      ) : isError ? (
+        <ErrorState message="Something went wrong." onRetry={() => refetch()} />
       ) : ids.length === 0 ? (
         <EmptyState
           message="Your wishlist is empty"
