@@ -2,42 +2,94 @@ import { Text, View } from '@tamagui/core';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProducts } from '@/api/queries';
 import type { Product } from '@/api/schema';
 import { EmptyState } from '@/components/EmptyState';
 import { formatPrice } from '@/lib/money';
+import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
+
+const dangerColor = config.tokens.color.error.val;
+const SWIPE_ACTION_WIDTH = 88;
+
+function RemoveSwipeAction({
+  progress,
+  onRemove,
+}: {
+  progress: SharedValue<number>;
+  onRemove: () => void;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(progress.value, [0, 1], [SWIPE_ACTION_WIDTH, 0]) }],
+  }));
+
+  return (
+    <Animated.View style={[{ width: SWIPE_ACTION_WIDTH }, style]}>
+      {/* No accessibilityRole/Label here — the always-visible ✕ button
+          below already is the accessible way to remove a row. Exposing
+          this too would mean a screen reader announces two identically-
+          labelled "Remove X from wishlist" controls, one of them reachable
+          only by a swipe gesture most screen reader users don't perform. */}
+      <Pressable
+        onPress={onRemove}
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          flex: 1,
+          backgroundColor: dangerColor,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text fontFamily="body" fontSize="2" color="white" textTransform="uppercase">
+          Remove
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
 
 function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => void }) {
   return (
-    <View flexDirection="row" alignItems="center" gap="12" paddingVertical="8">
-      <View width="48" height="48" borderRadius="4" overflow="hidden" backgroundColor="backgroundMuted">
-        <Image source={{ uri: product.images[0] }} style={{ flex: 1 }} contentFit="cover" accessible={false} />
+    <Swipeable
+      renderRightActions={(progress) => (
+        <RemoveSwipeAction progress={progress} onRemove={onRemove} />
+      )}
+      rightThreshold={SWIPE_ACTION_WIDTH / 2}
+    >
+      <View flexDirection="row" alignItems="center" gap="12" paddingVertical="8" backgroundColor="background">
+        <View width="48" height="48" borderRadius="4" overflow="hidden" backgroundColor="backgroundMuted">
+          <Image source={{ uri: product.images[0] }} style={{ flex: 1 }} contentFit="cover" accessible={false} />
+        </View>
+        <View flex={1} gap="4">
+          <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
+            {product.brand}
+          </Text>
+          <Text fontFamily="body" fontSize="3" color="color" numberOfLines={1}>
+            {product.name}
+          </Text>
+          <Text fontFamily="body" fontSize="2" color="color">
+            {formatPrice(product.priceMinor)}
+          </Text>
+        </View>
+        {/* Swiping is the SHOULD-scope addition; this stays as the
+            accessible, non-gesture way to do the same thing — a screen
+            reader or keyboard user can't swipe a row. */}
+        <Pressable
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${product.name} from wishlist`}
+          hitSlop={8}
+        >
+          <Text fontSize="3" color="colorMuted">
+            ✕
+          </Text>
+        </Pressable>
       </View>
-      <View flex={1} gap="4">
-        <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
-          {product.brand}
-        </Text>
-        <Text fontFamily="body" fontSize="3" color="color" numberOfLines={1}>
-          {product.name}
-        </Text>
-        <Text fontFamily="body" fontSize="2" color="color">
-          {formatPrice(product.priceMinor)}
-        </Text>
-      </View>
-      <Pressable
-        onPress={onRemove}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove ${product.name} from wishlist`}
-        hitSlop={8}
-      >
-        <Text fontSize="3" color="colorMuted">
-          ✕
-        </Text>
-      </Pressable>
-    </View>
+    </Swipeable>
   );
 }
 

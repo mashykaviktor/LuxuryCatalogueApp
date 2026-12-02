@@ -2,6 +2,7 @@ import { TamaguiProvider } from '@tamagui/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ApiProvider, productKeys } from '@/api/queries';
 import { createCatalogueApi } from '@/api/client';
@@ -10,6 +11,28 @@ import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 
 import Wishlist from '@/app/wishlist';
+
+// This screen's own tests don't exercise the swipe-to-remove gesture (no
+// real native gesture simulation in Jest); they only cover the always-
+// visible ✕ button. react-native-gesture-handler's real module still has a
+// load-time side effect that calls into react-native-worklets'
+// deliberately-throwing web stub just from being imported — same issue
+// worked around in product/[id].test.tsx and ImageCarousel/index.test.tsx.
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children: ReactNode }) => children,
+  };
+});
+
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({ children }: { children: ReactNode }) => <View>{children}</View>,
+  };
+});
 
 async function renderWishlist() {
   const queryClient = new QueryClient({
@@ -20,11 +43,13 @@ async function renderWishlist() {
 
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <TamaguiProvider config={config} defaultTheme="light">
-        <QueryClientProvider client={queryClient}>
-          <ApiProvider api={api}>{children}</ApiProvider>
-        </QueryClientProvider>
-      </TamaguiProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <QueryClientProvider client={queryClient}>
+            <ApiProvider api={api}>{children}</ApiProvider>
+          </QueryClientProvider>
+        </TamaguiProvider>
+      </GestureHandlerRootView>
     );
   }
 
