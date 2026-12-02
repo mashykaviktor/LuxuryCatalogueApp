@@ -8,7 +8,7 @@ export const ProductSchema = z.object({
   name: z.string(),
   category: z.enum(CATEGORIES),
   /** Integer pence. Never a float — format for display with `formatPrice`. */
-  priceMinor: z.int().nonnegative(),
+  priceMinor: z.int().positive(),
   images: z.array(z.url()).min(1),
   /** 0 means sold out. */
   stock: z.int().nonnegative(),
