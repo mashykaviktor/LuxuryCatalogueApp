@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProducts } from '@/api/queries';
@@ -17,14 +17,20 @@ const dangerColor = config.tokens.color.error.val;
 const SWIPE_ACTION_WIDTH = 88;
 
 function RemoveSwipeAction({
-  progress,
+  translation,
   onRemove,
 }: {
-  progress: SharedValue<number>;
+  translation: SharedValue<number>;
   onRemove: () => void;
 }) {
+  // Matches react-native-gesture-handler's own documented pattern for
+  // renderRightActions: driven by `translation` (the row's actual drag
+  // distance), not `progress`, and clamped with Math.max so the button
+  // stops at its natural resting position instead of continuing to slide
+  // past it during an overshoot swipe (progress alone isn't clamped past
+  // 1 on overshoot, which let the button overshoot past translateX: 0).
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(progress.value, [0, 1], [SWIPE_ACTION_WIDTH, 0]) }],
+    transform: [{ translateX: Math.max(translation.value, -SWIPE_ACTION_WIDTH) + SWIPE_ACTION_WIDTH }],
   }));
 
   return (
@@ -55,8 +61,8 @@ function RemoveSwipeAction({
 function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => void }) {
   return (
     <Swipeable
-      renderRightActions={(progress) => (
-        <RemoveSwipeAction progress={progress} onRemove={onRemove} />
+      renderRightActions={(_progress, translation) => (
+        <RemoveSwipeAction translation={translation} onRemove={onRemove} />
       )}
       rightThreshold={SWIPE_ACTION_WIDTH / 2}
     >

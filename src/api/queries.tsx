@@ -24,6 +24,11 @@ export function useApi(): CatalogueApi {
 
 export const productKeys = {
   all: ['products'] as const,
+  // A prefix matching every list query (any category) but no detail query —
+  // used by useProduct's placeholderData below to search cached lists
+  // without also matching ['products', 'detail', someOtherId], whose cached
+  // data is a single Product, not an array.
+  lists: ['products', 'list'] as const,
   list: (category?: Category) => [...productKeys.all, 'list', category ?? 'all'] as const,
   detail: (id: string) => [...productKeys.all, 'detail', id] as const,
 };
@@ -46,9 +51,13 @@ export function useProduct(id: string) {
     // Seeds the detail screen from whatever product-list query is already
     // cached, so opening a product never shows a spinner for data we've
     // already fetched. Checks every cached list (not just the unfiltered
-    // one), since the user may have arrived via a category filter.
+    // one), since the user may have arrived via a category filter. Must
+    // filter to productKeys.lists specifically, not productKeys.all —
+    // that broader prefix also matches ['products', 'detail', otherId]
+    // queries, whose cached data is a single Product, not an array, which
+    // would throw when .find() is called on it.
     placeholderData: () => {
-      const lists = queryClient.getQueriesData<Product[]>({ queryKey: productKeys.all });
+      const lists = queryClient.getQueriesData<Product[]>({ queryKey: productKeys.lists });
       for (const [, products] of lists) {
         const match = products?.find((product) => product.id === id);
         if (match) return match;
