@@ -1,4 +1,5 @@
 import { Text, View } from '@tamagui/core';
+import * as Haptics from 'expo-haptics';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,6 +55,11 @@ export default function ProductDetail() {
   const soldOut = product.stock === 0;
   const lowStock = product.stock > 0 && product.stock <= 2;
 
+  const handleToggle = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggle(product.id);
+  };
+
   return (
     <View flex={1} backgroundColor="background">
       <View
@@ -74,7 +80,7 @@ export default function ProductDetail() {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => toggle(product.id)}
+          onPress={handleToggle}
           accessibilityRole="button"
           accessibilityLabel="Wishlist"
           accessibilityState={{ selected: wishlisted }}
@@ -120,7 +126,7 @@ export default function ProductDetail() {
       <View paddingHorizontal="16" paddingTop="16" paddingBottom={insets.bottom + 16}>
         <Button
           label={wishlisted ? 'Saved ✓' : 'Add to wishlist'}
-          onPress={() => toggle(product.id)}
+          onPress={handleToggle}
           accessibilityLabel={wishlisted ? 'Saved to wishlist' : 'Add to wishlist'}
           accessibilityState={{ selected: wishlisted }}
         />

@@ -1,4 +1,5 @@
 import { Text, View } from '@tamagui/core';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
@@ -33,6 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
           <Pressable
             onPress={(event) => {
               event.stopPropagation();
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               toggle(product.id);
             }}
             accessibilityRole="button"
