@@ -1,0 +1,139 @@
+import { Image } from 'expo-image';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
+
+import { config } from '@/theme/tamagui.config';
+
+import { rubberBand, snapIndex } from './snap';
+
+const dotColor = config.tokens.color.gold.val;
+
+function Dot({
+  index,
+  translateX,
+  pageWidth,
+}: {
+  index: number;
+  translateX: SharedValue<number>;
+  pageWidth: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => {
+    const progress = pageWidth.value === 0 ? 0 : -translateX.value / pageWidth.value;
+    return {
+      opacity: interpolate(progress, [index - 1, index, index + 1], [0.3, 1, 0.3], Extrapolation.CLAMP),
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        { width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor, marginHorizontal: 3 },
+        style,
+      ]}
+    />
+  );
+}
+
+export function ImageCarousel({ images, label }: { images: string[]; label: string }) {
+  const [pageWidth, setPageWidth] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const pageWidthSV = useSharedValue(0);
+  const translateX = useSharedValue(0);
+  const startX = useSharedValue(0);
+
+  function goTo(next: number) {
+    const clamped = Math.min(Math.max(next, 0), images.length - 1);
+    setActiveIndex(clamped);
+    translateX.value = withSpring(-clamped * pageWidthSV.value);
+  }
+
+  const pan = usePanGesture({
+    activeOffsetX: [-10, 10],
+    failOffsetY: [-20, 20],
+    onBegin: () => {
+      startX.value = translateX.value;
+    },
+    onUpdate: (event) => {
+      if (pageWidthSV.value === 0) return;
+      const min = -(images.length - 1) * pageWidthSV.value;
+      translateX.value = rubberBand(startX.value + event.translationX, min, 0, pageWidthSV.value);
+    },
+    onDeactivate: (event) => {
+      if (pageWidthSV.value === 0) return;
+      const currentIndex = Math.round(-startX.value / pageWidthSV.value);
+      const next = snapIndex({
+        currentIndex,
+        translationX: event.translationX,
+        velocityX: event.velocityX,
+        pageWidth: pageWidthSV.value,
+        pageCount: images.length,
+      });
+      translateX.value = withSpring(-next * pageWidthSV.value);
+      scheduleOnRN(setActiveIndex, next);
+    },
+  });
+
+  const trackStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  function handleLayout(event: LayoutChangeEvent) {
+    const width = event.nativeEvent.layout.width;
+    setPageWidth(width);
+    pageWidthSV.value = width;
+  }
+
+  return (
+    <View
+      onLayout={handleLayout}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={`${label} images`}
+      accessibilityValue={{
+        min: 1,
+        max: images.length,
+        now: activeIndex + 1,
+        text: `Image ${activeIndex + 1} of ${images.length}`,
+      }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'increment') goTo(activeIndex + 1);
+        else if (event.nativeEvent.actionName === 'decrement') goTo(activeIndex - 1);
+      }}
+      style={{ overflow: 'hidden' }}
+    >
+      <GestureDetector gesture={pan}>
+        <Animated.View style={[{ flexDirection: 'row' }, trackStyle]}>
+          {images.map((uri) => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              style={{ width: pageWidth, aspectRatio: 4 / 5 }}
+              contentFit="cover"
+              accessible={false}
+            />
+          ))}
+        </Animated.View>
+      </GestureDetector>
+
+      {images.length > 1 ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
+          {images.map((uri, index) => (
+            <Dot key={uri} index={index} translateX={translateX} pageWidth={pageWidthSV} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}

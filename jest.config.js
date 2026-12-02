@@ -4,6 +4,10 @@ module.exports = {
   // `jest.mock` needs to run as a call, not just export the mock object —
   // the package's own mock file only does the latter.
   setupFiles: ['<rootDir>/jest.setup.ts'],
+  // Redirects reanimated/worklets' own imports away from their .native.ts
+  // files (which call into a real native module that doesn't exist under
+  // Jest) to their web/JS fallback implementations.
+  resolver: 'react-native-reanimated/jest/resolver.js',
   transform: {
     // Tamagui ships its runtime as .mjs; jest-expo's default transform only
     // matches `\.[jt]sx?$`, so .mjs would otherwise reach Jest untransformed

@@ -1,11 +1,11 @@
 import { Text, View } from '@tamagui/core';
-import { Image } from 'expo-image';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { useProduct } from '@/api/queries';
 import { NotFoundError } from '@/api/client';
 import { ErrorState } from '@/components/ErrorState';
+import { ImageCarousel } from '@/components/ImageCarousel';
 import { formatPrice } from '@/lib/money';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 
@@ -77,8 +77,8 @@ export default function ProductDetail() {
         </Pressable>
       </View>
 
-      <View margin="16" aspectRatio={4 / 5} borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
-        <Image source={{ uri: product.images[0] }} style={{ flex: 1 }} contentFit="cover" accessible={false} />
+      <View margin="16" borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
+        <ImageCarousel images={product.images} label={product.name} />
       </View>
 
       <View paddingHorizontal="16" gap="4">
