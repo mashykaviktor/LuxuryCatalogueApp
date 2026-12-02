@@ -1,5 +1,6 @@
 import { TamaguiProvider } from '@tamagui/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useColorScheme } from 'react-native';
@@ -17,7 +18,8 @@ export default function RootLayout() {
       <TamaguiProvider config={config} defaultTheme={colorScheme === 'dark' ? 'dark' : 'light'}>
         <QueryClientProvider client={queryClient}>
           <ApiProvider>
-            <Stack />
+            <Stack screenOptions={{ headerShown: false }} />
+            <StatusBar style="auto" />
           </ApiProvider>
         </QueryClientProvider>
       </TamaguiProvider>

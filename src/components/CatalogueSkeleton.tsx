@@ -12,7 +12,12 @@ function SkeletonCard() {
 
 export function CatalogueSkeleton() {
   return (
-    <View accessibilityLabel="Loading products" gap="16">
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading products"
+      gap="16"
+    >
       {[0, 1, 2].map((row) => (
         <View key={row} flexDirection="row" gap="16">
           <SkeletonCard />

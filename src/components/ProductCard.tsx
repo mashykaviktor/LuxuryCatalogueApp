@@ -16,7 +16,9 @@ export function ProductCard({ product }: { product: Product }) {
     <Pressable
       onPress={() => router.push(`/product/${product.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`${product.brand} ${product.name}, ${formatPrice(product.priceMinor)}${soldOut ? ', sold out' : ''}`}
+      accessibilityLabel={`${product.brand} ${product.name}, ${formatPrice(product.priceMinor)}${
+        soldOut ? ', sold out' : product.membersOnly ? ', members only' : ''
+      }`}
       style={{ flex: 1 }}
     >
       <View aspectRatio={4 / 5} borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
@@ -37,9 +39,22 @@ export function ProductCard({ product }: { product: Product }) {
             accessibilityState={{ selected: wishlisted }}
             hitSlop={8}
           >
-            <Text fontSize="4" color={wishlisted ? 'accent' : 'backgroundStrong'}>
-              {wishlisted ? '♥' : '♡'}
-            </Text>
+            {/* This sits on top of a photo, not the themed background, so it
+                needs a fixed-contrast scrim rather than a theme color — a
+                dark-mode `backgroundStrong` (near-black) would be nearly
+                invisible against most product photography. */}
+            <View
+              width="24"
+              height="24"
+              borderRadius="pill"
+              backgroundColor="rgba(0,0,0,0.35)"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Text fontSize="4" color={wishlisted ? 'accent' : 'white'}>
+                {wishlisted ? '♥' : '♡'}
+              </Text>
+            </View>
           </Pressable>
         </View>
       </View>

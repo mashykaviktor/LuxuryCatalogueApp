@@ -60,7 +60,12 @@ export default function ProductDetail() {
         paddingHorizontal="16"
         paddingTop="20"
       >
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+        >
           <Text fontFamily="body" fontSize="4" color="color">
             ‹
           </Text>
@@ -70,6 +75,7 @@ export default function ProductDetail() {
           accessibilityRole="button"
           accessibilityLabel="Wishlist"
           accessibilityState={{ selected: wishlisted }}
+          hitSlop={8}
         >
           <Text fontSize="4" color={wishlisted ? 'accent' : 'colorMuted'}>
             {wishlisted ? '♥' : '♡'}
@@ -113,6 +119,7 @@ export default function ProductDetail() {
           onPress={() => toggle(product.id)}
           accessibilityRole="button"
           accessibilityLabel={wishlisted ? 'Saved to wishlist' : 'Add to wishlist'}
+          accessibilityState={{ selected: wishlisted }}
         >
           <View backgroundColor="color" borderRadius="4" paddingVertical="16" alignItems="center">
             <Text fontFamily="body" fontSize="2" color="background" textTransform="uppercase">
