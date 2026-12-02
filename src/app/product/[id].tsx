@@ -1,6 +1,7 @@
 import { Text, View } from '@tamagui/core';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProduct } from '@/api/queries';
 import { NotFoundError } from '@/api/client';
@@ -17,6 +18,7 @@ export default function ProductDetail() {
   const { data: product, isPending, isError, error, refetch } = useProduct(id);
   const wishlisted = useIsWishlisted(id);
   const toggle = useWishlistStore((state) => state.toggle);
+  const insets = useSafeAreaInsets();
 
   if (isError && error instanceof NotFoundError) {
     return (
@@ -59,7 +61,7 @@ export default function ProductDetail() {
         alignItems="center"
         justifyContent="space-between"
         paddingHorizontal="16"
-        paddingTop="20"
+        paddingTop={insets.top + 12}
       >
         <Pressable
           onPress={() => router.back()}
@@ -115,7 +117,7 @@ export default function ProductDetail() {
         </Text>
       </View>
 
-      <View padding="16">
+      <View paddingHorizontal="16" paddingTop="16" paddingBottom={insets.bottom + 16}>
         <Button
           label={wishlisted ? 'Saved ✓' : 'Add to wishlist'}
           onPress={() => toggle(product.id)}

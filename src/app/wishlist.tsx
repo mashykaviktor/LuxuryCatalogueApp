@@ -2,6 +2,7 @@ import { Text, View } from '@tamagui/core';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProducts } from '@/api/queries';
 import type { Product } from '@/api/schema';
@@ -44,6 +45,7 @@ export default function Wishlist() {
   const ids = useWishlistStore((state) => state.ids);
   const remove = useWishlistStore((state) => state.remove);
   const { data, isPending } = useProducts();
+  const insets = useSafeAreaInsets();
 
   const productsById = new Map(data?.map((product) => [product.id, product]));
   const products = ids
@@ -52,7 +54,14 @@ export default function Wishlist() {
 
   return (
     <View flex={1} backgroundColor="background">
-      <Text fontFamily="heading" fontSize="4" color="color" paddingHorizontal="16" paddingTop="20" paddingBottom="16">
+      <Text
+        fontFamily="heading"
+        fontSize="4"
+        color="color"
+        paddingHorizontal="16"
+        paddingTop={insets.top + 12}
+        paddingBottom="16"
+      >
         Wishlist
       </Text>
 

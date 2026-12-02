@@ -2,6 +2,7 @@ import { Text, View } from '@tamagui/core';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CATEGORIES, type Category } from '@/api/schema';
 import { useProducts } from '@/api/queries';
@@ -24,6 +25,7 @@ export default function Catalogue() {
   const [category, setCategory] = useState<Category | undefined>(undefined);
   const { data, isPending, isError, isRefetching, refetch } = useProducts(category);
   const wishlistCount = useWishlistCount();
+  const insets = useSafeAreaInsets();
 
   return (
     <View flex={1} backgroundColor="background">
@@ -32,7 +34,7 @@ export default function Catalogue() {
         alignItems="center"
         justifyContent="space-between"
         paddingHorizontal="16"
-        paddingTop="20"
+        paddingTop={insets.top + 12}
       >
         <Text fontFamily="heading" fontSize="3" color="color">
           MAISON
