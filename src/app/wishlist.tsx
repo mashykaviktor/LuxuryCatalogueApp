@@ -45,8 +45,9 @@ export default function Wishlist() {
   const remove = useWishlistStore((state) => state.remove);
   const { data, isPending } = useProducts();
 
+  const productsById = new Map(data?.map((product) => [product.id, product]));
   const products = ids
-    .map((id) => data?.find((product) => product.id === id))
+    .map((id) => productsById.get(id))
     .filter((product): product is Product => product != null);
 
   return (
