@@ -2,6 +2,9 @@
   "name": "luxurycatalogueapp",
   "version": "1.0.0",
   "main": "expo-router/entry",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@tamagui/cli": "^3.3.3",
