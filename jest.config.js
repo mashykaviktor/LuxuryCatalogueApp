@@ -1,6 +1,9 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  // `jest.mock` needs to run as a call, not just export the mock object —
+  // the package's own mock file only does the latter.
+  setupFiles: ['<rootDir>/jest.setup.ts'],
   transform: {
     // Tamagui ships its runtime as .mjs; jest-expo's default transform only
     // matches `\.[jt]sx?$`, so .mjs would otherwise reach Jest untransformed
