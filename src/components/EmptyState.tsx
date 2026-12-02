@@ -1,6 +1,8 @@
 import { Text, View } from '@tamagui/core';
 import { Pressable } from 'react-native';
 
+import { LinkText } from '@/ui/LinkText';
+
 export function EmptyState({
   message,
   actionLabel,
@@ -16,9 +18,7 @@ export function EmptyState({
         {message}
       </Text>
       <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel}>
-        <Text fontFamily="body" fontSize="2" color="accent" textTransform="uppercase">
-          {actionLabel}
-        </Text>
+        <LinkText label={actionLabel} />
       </Pressable>
     </View>
   );

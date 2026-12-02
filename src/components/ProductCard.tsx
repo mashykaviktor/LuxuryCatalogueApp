@@ -6,6 +6,7 @@ import { Pressable } from 'react-native';
 import { formatPrice } from '@/lib/money';
 import type { Product } from '@/api/schema';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
+import { Badge } from '@/ui/Badge';
 
 export function ProductCard({ product }: { product: Product }) {
   const wishlisted = useIsWishlisted(product.id);
@@ -77,13 +78,9 @@ export function ProductCard({ product }: { product: Product }) {
           {formatPrice(product.priceMinor)}
         </Text>
         {soldOut ? (
-          <Text fontFamily="body" fontSize="1" color="colorMuted" textTransform="uppercase">
-            Sold out
-          </Text>
+          <Badge label="Sold out" />
         ) : product.membersOnly ? (
-          <Text fontFamily="body" fontSize="1" color="accent" textTransform="uppercase">
-            Members
-          </Text>
+          <Badge label="Members" tone="accent" />
         ) : null}
       </View>
     </Pressable>

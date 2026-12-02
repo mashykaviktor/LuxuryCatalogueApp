@@ -8,6 +8,9 @@ import { ErrorState } from '@/components/ErrorState';
 import { ImageCarousel } from '@/components/ImageCarousel';
 import { formatPrice } from '@/lib/money';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
+import { Badge } from '@/ui/Badge';
+import { Button } from '@/ui/Button';
+import { LinkText } from '@/ui/LinkText';
 
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,9 +25,7 @@ export default function ProductDetail() {
           This piece is no longer available
         </Text>
         <Link href="/" accessibilityLabel="Back to catalogue">
-          <Text fontFamily="body" fontSize="2" color="accent" textTransform="uppercase">
-            Back to catalogue
-          </Text>
+          <LinkText label="Back to catalogue" />
         </Link>
       </View>
     );
@@ -98,16 +99,16 @@ export default function ProductDetail() {
           <Text fontFamily="body" fontSize="3" color="color">
             {formatPrice(product.priceMinor)}
           </Text>
-          {product.membersOnly ? (
-            <Text fontFamily="body" fontSize="1" color="accent" textTransform="uppercase">
-              Members only
-            </Text>
-          ) : null}
+          {product.membersOnly ? <Badge label="Members only" tone="accent" /> : null}
         </View>
         {soldOut || lowStock ? (
-          <Text fontFamily="body" fontSize="2" color={soldOut ? 'danger' : 'colorMuted'} marginTop="4">
-            {soldOut ? 'Sold out' : `Only ${product.stock} left`}
-          </Text>
+          <View marginTop="4">
+            <Badge
+              label={soldOut ? 'Sold out' : `Only ${product.stock} left`}
+              tone={soldOut ? 'danger' : 'muted'}
+              size="2"
+            />
+          </View>
         ) : null}
         <Text fontFamily="body" fontSize="2" color="colorMuted" marginTop="16">
           {product.description}
@@ -115,18 +116,12 @@ export default function ProductDetail() {
       </View>
 
       <View padding="16">
-        <Pressable
+        <Button
+          label={wishlisted ? 'Saved ✓' : 'Add to wishlist'}
           onPress={() => toggle(product.id)}
-          accessibilityRole="button"
           accessibilityLabel={wishlisted ? 'Saved to wishlist' : 'Add to wishlist'}
           accessibilityState={{ selected: wishlisted }}
-        >
-          <View backgroundColor="color" borderRadius="4" paddingVertical="16" alignItems="center">
-            <Text fontFamily="body" fontSize="2" color="background" textTransform="uppercase">
-              {wishlisted ? 'Saved ✓' : 'Add to wishlist'}
-            </Text>
-          </View>
-        </Pressable>
+        />
       </View>
     </View>
   );
