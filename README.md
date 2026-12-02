@@ -23,9 +23,12 @@ npx expo start
 ```
 
 Then press `i` for iOS Simulator, `a` for Android, or scan the QR code with
-the **Expo Go** app on a physical device. Expo Go is sufficient — Reanimated 4
-and Gesture Handler 3 (the carousel's gesture) run fine in it for this app, no
-development build required.
+the **Expo Go** app on a physical device. Reanimated 4 and Gesture Handler 3
+(the carousel's gesture, the wishlist's swipe-to-remove) run fine in Expo Go
+for this app — confirmed on a real device, no development build needed for
+those. **MMKV query cache persistence is a real exception**: it's built on
+Nitro Modules, a compiled native module Expo Go doesn't bundle. If Expo Go
+can't load it, use a development build instead: `npx expo run:ios` / `run:android`.
 
 Requires Node ≥22.13.0 (declared in [`package.json`](package.json)'s
 `engines` field — several dependencies require it and will warn loudly on an
@@ -45,7 +48,7 @@ All three also run in CI on every push/PR — see
 ```
 src/
   app/                  Expo Router routes — thin, no business logic
-    _layout.tsx          Providers: GestureHandlerRootView, SafeAreaProvider, Tamagui, QueryClient, Stack
+    _layout.tsx          Providers: GestureHandlerRootView, SafeAreaProvider, Tamagui, PersistQueryClientProvider, Stack
     index.tsx             Catalogue
     product/[id].tsx      Product detail
     wishlist.tsx           Wishlist
@@ -54,6 +57,7 @@ src/
     fixtures.ts            Mock catalogue data
     client.ts              createCatalogueApi({ latencyMs }) — in-memory REST stand-in
     queries.ts              productKeys factory, useProducts, useProduct, ApiContext
+    persister.ts             MMKV-backed query cache persister
   store/
     wishlist.ts            Zustand + AsyncStorage persist — ids only
   theme/
@@ -131,21 +135,45 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
   exactly as specified (badges, "Members" labels, link-style actions), not
   an implementation bug — flagging it here rather than silently overriding
   a stated design choice.
+- **Haptic feedback lives in the UI layer, not the Zustand store's
+  `toggle()`** — even though every call site wants the same feedback, which
+  would argue for putting it in one place in the store. Many tests call
+  `useWishlistStore.getState().toggle()` directly, and `expo-haptics` throws
+  an `UnavailabilityError` without a real native module; that's a side
+  effect that belongs in the UI layer regardless of the duplication.
+- **Swipe-to-remove uses `react-native-gesture-handler/ReanimatedSwipeable`,
+  a subpath import** — `Swipeable` isn't exported from the package's main
+  entry in Gesture Handler 3. The always-visible ✕ button stays rather than
+  being replaced by the swipe — a screen reader or keyboard user can't
+  swipe a row, and the swipe action is marked
+  `importantForAccessibility="no-hide-descendants"` so it doesn't duplicate
+  the ✕ button's label as a second, gesture-only-reachable control.
+- **Query cache persistence uses `createAsyncStoragePersister`, not
+  `createSyncStoragePersister`, even though MMKV is synchronous** — the
+  installed TanStack Query version's own type file marks the sync variant
+  deprecated; the async one accepts a plain synchronous return from every
+  storage method just fine, so this isn't forcing an async wrapper around
+  sync storage, it's what TanStack now recommends regardless of the backing
+  storage. `QueryClient`'s `gcTime` is bumped to 24h in
+  [`src/app/_layout.tsx`](src/app/_layout.tsx) to match
+  `persistQueryClientRestore`'s own 24h default `maxAge` (confirmed in its
+  compiled source, not documented inline) — a shorter `gcTime` would evict
+  queries from memory, and persist that smaller cache, before the persisted
+  snapshot itself would have expired.
 
 ## What I'd do next with more time
 
 - A real API layer, with a typed client generated from an OpenAPI spec
   (Orval) instead of hand-written fixtures.
-- TanStack Query cache persistence with MMKV
-  (`@tanstack/query-async-storage-persister`) — listed as a nice-to-have in
-  the brief, not built here.
 - A Maestro E2E flow covering the one thing Jest genuinely can't: the
-  carousel's actual pan gesture on a real runtime.
-- Swipe-to-remove on the wishlist and haptic feedback on the wishlist
-  toggle — both SHOULD-scope in the brief, not MUST.
+  carousel's and swipe-to-remove's actual gestures on a real runtime.
 - Checkout, auth, push notifications, a real backend — explicitly out of
   scope (see `docs/BRIEF.md` §3's WON'T list). This is a catalogue/wishlist
   sample, not a commerce app.
+
+All three of the brief's SHOULD-scope items ended up built, not left for
+later: haptic feedback on the wishlist toggle, swipe-to-remove on the
+wishlist, and MMKV query cache persistence.
 
 ## Honest note
 
