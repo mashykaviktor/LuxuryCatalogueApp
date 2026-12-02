@@ -111,21 +111,29 @@ export function ImageCarousel({ images, label }: { images: string[]; label: stri
         if (event.nativeEvent.actionName === 'increment') goTo(activeIndex + 1);
         else if (event.nativeEvent.actionName === 'decrement') goTo(activeIndex - 1);
       }}
-      style={{ overflow: 'hidden' }}
     >
-      <GestureDetector gesture={pan}>
-        <Animated.View style={[{ flexDirection: 'row' }, trackStyle]}>
-          {images.map((uri) => (
-            <Image
-              key={uri}
-              source={{ uri }}
-              style={{ width: pageWidth, aspectRatio: 4 / 5 }}
-              contentFit="cover"
-              accessible={false}
-            />
-          ))}
-        </Animated.View>
-      </GestureDetector>
+      {/* aspectRatio on this wrapper (not just on each page below) means it
+          reserves the correct height from its own width as soon as flex
+          layout resolves it — before handleLayout's state even updates.
+          Without it, this whole area collapses to zero height for one
+          frame, since the Image elements below have no size until
+          pageWidth state catches up. Kept off the outer accessible View
+          so it doesn't also clip the dots row underneath. */}
+      <View style={{ overflow: 'hidden', aspectRatio: 4 / 5 }}>
+        <GestureDetector gesture={pan}>
+          <Animated.View style={[{ flexDirection: 'row' }, trackStyle]}>
+            {images.map((uri) => (
+              <Image
+                key={uri}
+                source={{ uri }}
+                style={{ width: pageWidth, aspectRatio: 4 / 5 }}
+                contentFit="cover"
+                accessible={false}
+              />
+            ))}
+          </Animated.View>
+        </GestureDetector>
+      </View>
 
       {images.length > 1 ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
