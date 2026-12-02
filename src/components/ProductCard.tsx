@@ -33,7 +33,8 @@ export function ProductCard({ product }: { product: Product }) {
               toggle(product.id);
             }}
             accessibilityRole="button"
-            accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            accessibilityLabel="Wishlist"
+            accessibilityState={{ selected: wishlisted }}
             hitSlop={8}
           >
             <Text fontSize="4" color={wishlisted ? 'accent' : 'backgroundStrong'}>

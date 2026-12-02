@@ -46,7 +46,7 @@ test('filtering by a chip shows only that category', async () => {
     expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
   });
 
-  fireEvent.press(screen.getByRole('button', { name: 'Watches' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Watches' }));
 
   await waitFor(() => {
     const watch = fixtures.find((product) => product.category === 'watches')!;
