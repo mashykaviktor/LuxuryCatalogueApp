@@ -82,7 +82,12 @@ function CatalogueHeader({
 
 export default function Catalogue() {
   const [category, setCategory] = useState<Category | undefined>(undefined);
-  const { data, isPending, isError, isRefetching, refetch } = useProducts(category);
+  // isLoadingError (not isError): a background refetch failing after data
+  // already loaded shouldn't blank an otherwise-usable grid with a
+  // full-screen error — isLoadingError is false in that case (TanStack
+  // Query keeps `data` and flips `isRefetchError` instead), so the FlatList
+  // branch below still renders.
+  const { data, isPending, isLoadingError, isRefetching, refetch } = useProducts(category);
   const wishlistCount = useWishlistCount();
   const insets = useSafeAreaInsets();
 
@@ -104,7 +109,7 @@ export default function Catalogue() {
             <CatalogueSkeleton />
           </View>
         </ScrollView>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           {header}
           <View flex={1} alignItems="center" justifyContent="center">

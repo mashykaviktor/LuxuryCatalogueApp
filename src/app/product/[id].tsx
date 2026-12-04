@@ -46,11 +46,16 @@ function ProductHeader({ insets, right }: { insets: EdgeInsets; right?: ReactNod
 
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: product, isPending, isError, error, refetch } = useProduct(id);
+  const { data: product, isPending, isError, isLoadingError, error, refetch } = useProduct(id);
   const wishlisted = useIsWishlisted(id);
   const toggle = useWishlistStore((state) => state.toggle);
   const insets = useSafeAreaInsets();
 
+  // A 404 is checked via `isError`, not `isLoadingError`, deliberately: a
+  // missing product is a definitive fact about the product (per the brief's
+  // own retry policy below), so it should win even if a stale cached copy
+  // exists from an earlier successful fetch — unlike a generic transient
+  // error (below), which shouldn't blank an already-loaded product.
   if (isError && error instanceof NotFoundError) {
     return (
       <View flex={1} backgroundColor="background">
@@ -67,7 +72,12 @@ export default function ProductDetail() {
     );
   }
 
-  if (isError) {
+  // isLoadingError, not isError: once a product has loaded (including via
+  // placeholderData), a later background refetch failing shouldn't blank an
+  // already-usable product with a full-screen error — isLoadingError is
+  // false in that case (TanStack Query keeps `product` and flips
+  // `isRefetchError` instead), so this falls through to the normal render.
+  if (isLoadingError) {
     return (
       <View flex={1} backgroundColor="background">
         <ProductHeader insets={insets} />

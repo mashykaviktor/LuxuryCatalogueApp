@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 
 import { ApiProvider, productKeys } from '@/api/queries';
-import { createCatalogueApi } from '@/api/client';
+import { createCatalogueApi, type CatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
@@ -107,6 +107,42 @@ test('shows an error state instead of a silent empty list when the fetch fails',
   expect(screen.queryByText('Your wishlist is empty')).not.toBeOnTheScreen();
 
   await unmount();
+});
+
+test('a failed background refetch keeps showing already-cached wishlist items, not a blocking error', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  queryClient.setQueryData(productKeys.list(), fixtures);
+  const alwaysFailingApi: CatalogueApi = {
+    getProducts: () => Promise.reject(new Error('network blip')),
+    getProduct: () => Promise.reject(new Error('network blip')),
+  };
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <QueryClientProvider client={queryClient}>
+            <ApiProvider api={alwaysFailingApi}>{children}</ApiProvider>
+          </QueryClientProvider>
+        </TamaguiProvider>
+      </GestureHandlerRootView>
+    );
+  }
+
+  await render(<Wishlist />, { wrapper: Wrapper });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+
+  await waitFor(() => {
+    expect(queryClient.getQueryState(productKeys.list())?.status).toBe('error');
+  });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+  expect(screen.queryByText('Something went wrong.')).not.toBeOnTheScreen();
 });
 
 test('removing an item updates both the list and the store', async () => {

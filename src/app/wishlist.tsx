@@ -103,7 +103,10 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
 export default function Wishlist() {
   const ids = useWishlistStore((state) => state.ids);
   const remove = useWishlistStore((state) => state.remove);
-  const { data, isPending, isError, refetch } = useProducts();
+  // isLoadingError (not isError): a background refetch failing after the
+  // product list already loaded shouldn't blank an otherwise-usable wishlist
+  // with a full-screen error — see the matching comment in src/app/index.tsx.
+  const { data, isPending, isLoadingError, refetch } = useProducts();
   const insets = useSafeAreaInsets();
 
   const productsById = new Map(data?.map((product) => [product.id, product]));
@@ -142,7 +145,7 @@ export default function Wishlist() {
             Loading…
           </Text>
         </View>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <View flex={1} alignItems="center" justifyContent="center">
           <ErrorState message="Something went wrong." onRetry={() => refetch()} />
         </View>

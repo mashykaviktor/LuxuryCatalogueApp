@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ApiProvider, productKeys } from '@/api/queries';
-import { createCatalogueApi } from '@/api/client';
+import { createCatalogueApi, type CatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 
@@ -84,6 +84,51 @@ test('the wishlist button toggles its label', async () => {
     expect(screen.getByRole('button', { name: 'Saved to wishlist' })).toBeOnTheScreen();
   });
   await unmount();
+});
+
+test('a failed background refetch keeps showing the already-loaded product, not a blocking error', async () => {
+  mockId = fixtures[0]!.id;
+
+  const queryClient = new QueryClient({
+    // retryDelay: 0, not just retry: false — useProduct sets its own
+    // `retry` (up to 2 attempts for non-404 errors), which overrides this
+    // client's default and would otherwise hit real exponential backoff.
+    defaultOptions: { queries: { retry: false, retryDelay: 0, gcTime: 0 } },
+  });
+  // Seeds the detail query's own cache with a real (non-placeholder) prior
+  // success, not just the list cache — placeholderData alone wouldn't
+  // exercise this, since a failed *first* real fetch for this key is a
+  // genuine isLoadingError case (covered by the 404 test above), not a
+  // refetch error.
+  queryClient.setQueryData(productKeys.detail(fixtures[0]!.id), fixtures[0]!);
+  const alwaysFailingApi: CatalogueApi = {
+    getProducts: () => Promise.reject(new Error('network blip')),
+    getProduct: () => Promise.reject(new Error('network blip')),
+  };
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <QueryClientProvider client={queryClient}>
+            <ApiProvider api={alwaysFailingApi}>{children}</ApiProvider>
+          </QueryClientProvider>
+        </TamaguiProvider>
+      </GestureHandlerRootView>
+    );
+  }
+
+  await render(<ProductDetail />, { wrapper: Wrapper });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+
+  await waitFor(() => {
+    expect(queryClient.getQueryState(productKeys.detail(fixtures[0]!.id))?.status).toBe('error');
+  });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+  expect(screen.queryByText('Something went wrong.')).not.toBeOnTheScreen();
+  expect(screen.queryByText('This piece is no longer available')).not.toBeOnTheScreen();
 });
 
 test('an unknown id shows the 404 copy with no retry button, but a back button', async () => {
