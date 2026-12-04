@@ -1,6 +1,6 @@
 import { Text, View } from '@tamagui/core';
 import * as Haptics from 'expo-haptics';
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { NotFoundError } from '@/api/client';
 import { ErrorState } from '@/components/ErrorState';
 import { ImageCarousel } from '@/components/ImageCarousel';
 import { formatPrice } from '@/lib/money';
+import { navigateBack } from '@/lib/navigation';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
@@ -30,7 +31,7 @@ function ProductHeader({ insets, right }: { insets: EdgeInsets; right?: ReactNod
       paddingTop={insets.top + 12}
     >
       <Pressable
-        onPress={() => router.back()}
+        onPress={navigateBack}
         accessibilityRole="button"
         accessibilityLabel="Back"
         hitSlop={8}

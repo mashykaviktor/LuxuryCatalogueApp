@@ -11,6 +11,7 @@ import type { Product } from '@/api/schema';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { formatPrice } from '@/lib/money';
+import { navigateBack } from '@/lib/navigation';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 
@@ -125,7 +126,7 @@ export default function Wishlist() {
         paddingBottom="16"
       >
         <Pressable
-          onPress={() => router.back()}
+          onPress={navigateBack}
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={8}
