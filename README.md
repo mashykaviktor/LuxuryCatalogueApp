@@ -22,31 +22,21 @@ npm install
 npx expo run:ios      # or: npx expo run:android
 ```
 
-This app requires a **development build**, not Expo Go. Query cache
-persistence ([`src/api/persister.ts`](src/api/persister.ts)) is wired in
-unconditionally at startup and is built on Nitro Modules, a compiled native
-module Expo Go doesn't bundle — opening this project in Expo Go fails at
-launch (confirmed on a real run: a `NitroModules` "Turbo/Native-Module could
-not be found" error, before the catalogue ever renders), it doesn't degrade
-gracefully to in-memory caching.
+Then press `i` for iOS Simulator, `a` for Android, or scan the QR code with
+the **Expo Go** app on a physical device.
 
-`npx expo run:ios` / `run:android` builds and installs the development
-client once (several minutes the first time). After that, `npm run ios` /
-`npm run android` (or `npx expo start --dev-client`) starts the dev server
-against the already-installed client — verified with a cold terminate +
-relaunch of the installed client, which rendered the catalogue cleanly with
-no native errors in the device log. Reanimated 4 and Gesture Handler 3 (the
-carousel's gesture, the wishlist's swipe-to-remove) work the same way in a
-development build as they would in Expo Go — the development-build
-requirement here is specifically about MMKV/Nitro Modules, not those.
-
-If you see a `NitroModules` "Turbo/Native-Module could not be found" error
-immediately after the very first `expo run:ios`/`run:android`, reload the JS
-bundle explicitly (press `r` in the terminal running `expo start`, or
-shake/Reload from the in-app dev menu) before assuming something's broken —
-in testing this surfaced once as a stale error screen left over from before
-the native build had finished linking MMKV, not a real failure; a clean JS
-reload resolved it with no native changes needed.
+No native dependency in this app is MMKV/Nitro-Modules-backed anymore (see
+"Decisions and trade-offs" below) — that was the one thing that previously
+required a development build specifically. That said, this hasn't been
+re-verified end-to-end in Expo Go itself (an attempted verification here
+didn't finish downloading Expo Go onto a simulator within the available
+time); `npx expo run:ios`/`run:android` (a development build) is the path
+that's actually been confirmed clean — cold launch, terminate + relaunch,
+background/foreground transitions, and a from-scratch simulator with no
+prior app data, all verified with no errors in the device log, plus
+confirmed-correct query-cache persistence by inspecting the actual on-disk
+AsyncStorage contents after a run. If you do try Expo Go directly and hit
+any issue, fall back to the development build above.
 
 Requires Node ≥22.13.0 (declared in [`package.json`](package.json)'s
 `engines` field — several dependencies require it and will warn loudly on an
@@ -55,7 +45,7 @@ older Node otherwise).
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
-npx jest           # 45 tests
+npx jest           # 50 tests
 ```
 
 All three also run in CI on every push/PR — see
@@ -75,7 +65,7 @@ src/
     fixtures.ts            Mock catalogue data
     client.ts              createCatalogueApi({ latencyMs }) — in-memory REST stand-in
     queries.ts              productKeys factory, useProducts, useProduct, ApiContext
-    persister.ts             MMKV-backed query cache persister
+    persister.ts             AsyncStorage-backed query cache persister
   store/
     wishlist.ts            Zustand + AsyncStorage persist — ids only
   theme/
@@ -170,18 +160,33 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
   swipe a row, and the swipe action is marked
   `importantForAccessibility="no-hide-descendants"` so it doesn't duplicate
   the ✕ button's label as a second, gesture-only-reachable control.
-- **Query cache persistence uses `createAsyncStoragePersister`, not
-  `createSyncStoragePersister`, even though MMKV is synchronous** — the
-  installed TanStack Query version's own type file marks the sync variant
-  deprecated; the async one accepts a plain synchronous return from every
-  storage method just fine, so this isn't forcing an async wrapper around
-  sync storage, it's what TanStack now recommends regardless of the backing
-  storage. `QueryClient`'s `gcTime` is bumped to 24h in
-  [`src/app/_layout.tsx`](src/app/_layout.tsx) to match
+- **Query cache persistence is AsyncStorage-backed, not MMKV** —
+  [`src/api/persister.ts`](src/api/persister.ts) started as an MMKV/Nitro
+  Modules persister (the brief's nice-to-have), and that's what shipped
+  first. It was replaced after real, repeated `NitroModules` "Turbo/Native-
+  Module could not be found" runtime errors on the development client —
+  investigated at length (native build flags, linker flags, the full
+  Objective-C symbol table, a controlled single-Metro-client reproduction, a
+  cold-launch-to-idle session with zero recurrence, and a case where it
+  *did* recur under still-unexplained conditions) rather than guessed at.
+  For a small portfolio app, a reliably-booting reviewer experience matters
+  more than a synchronous native cache backend, so MMKV and
+  `react-native-nitro-modules` were removed entirely.
+  `createAsyncStoragePersister` is the documented pattern for this —
+  AsyncStorage's `getItem`/`setItem`/`removeItem` already match the
+  persister's expected storage shape directly, no adapter needed (MMKV's
+  synchronous API previously needed one). `QueryClient`'s `gcTime` is bumped
+  to 24h in [`src/app/_layout.tsx`](src/app/_layout.tsx) to match
   `persistQueryClientRestore`'s own 24h default `maxAge` (confirmed in its
   compiled source, not documented inline) — a shorter `gcTime` would evict
   queries from memory, and persist that smaller cache, before the persisted
-  snapshot itself would have expired.
+  snapshot itself would have expired. Invalid or corrupted persisted data
+  doesn't crash the app either — confirmed by reading
+  `PersistQueryClientProvider`'s installed source: a failing restore is
+  caught, the bad entry is discarded, and the app falls back to an empty
+  cache (a normal first-load fetch), not a thrown error — and by a
+  dedicated test ([`persister.test.ts`](src/api/persister.test.ts)) that
+  seeds corrupt data and asserts exactly that self-healing behavior.
 
 ## What I'd do next with more time
 
@@ -195,7 +200,8 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
 
 All three of the brief's SHOULD-scope items ended up built, not left for
 later: haptic feedback on the wishlist toggle, swipe-to-remove on the
-wishlist, and MMKV query cache persistence.
+wishlist, and query cache persistence (originally MMKV, since replaced with
+AsyncStorage — see "Decisions and trade-offs" above).
 
 ## Honest note
 
