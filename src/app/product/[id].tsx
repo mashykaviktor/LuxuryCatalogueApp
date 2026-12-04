@@ -1,7 +1,7 @@
 import { Text, View } from '@tamagui/core';
 import * as Haptics from 'expo-haptics';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProduct } from '@/api/queries';
@@ -92,36 +92,38 @@ export default function ProductDetail() {
         </Pressable>
       </View>
 
-      <View margin="16" borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
-        <ImageCarousel images={product.images} label={product.name} />
-      </View>
-
-      <View paddingHorizontal="16" gap="4">
-        <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
-          {product.brand}
-        </Text>
-        <Text fontFamily="heading" fontSize="3" color="color">
-          {product.name}
-        </Text>
-        <View flexDirection="row" alignItems="center" gap="8" marginTop="8">
-          <Text fontFamily="body" fontSize="3" color="color">
-            {formatPrice(product.priceMinor)}
-          </Text>
-          {product.membersOnly ? <Badge label="Members only" tone="accent" /> : null}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+        <View margin="16" borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
+          <ImageCarousel images={product.images} label={product.name} />
         </View>
-        {soldOut || lowStock ? (
-          <View marginTop="4">
-            <Badge
-              label={soldOut ? 'Sold out' : `Only ${product.stock} left`}
-              tone={soldOut ? 'danger' : 'muted'}
-              size="2"
-            />
+
+        <View paddingHorizontal="16" gap="4">
+          <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
+            {product.brand}
+          </Text>
+          <Text fontFamily="heading" fontSize="3" color="color">
+            {product.name}
+          </Text>
+          <View flexDirection="row" alignItems="center" gap="8" marginTop="8">
+            <Text fontFamily="body" fontSize="3" color="color">
+              {formatPrice(product.priceMinor)}
+            </Text>
+            {product.membersOnly ? <Badge label="Members only" tone="accent" /> : null}
           </View>
-        ) : null}
-        <Text fontFamily="body" fontSize="2" color="colorMuted" marginTop="16">
-          {product.description}
-        </Text>
-      </View>
+          {soldOut || lowStock ? (
+            <View marginTop="4">
+              <Badge
+                label={soldOut ? 'Sold out' : `Only ${product.stock} left`}
+                tone={soldOut ? 'danger' : 'muted'}
+                size="2"
+              />
+            </View>
+          ) : null}
+          <Text fontFamily="body" fontSize="2" color="colorMuted" marginTop="16">
+            {product.description}
+          </Text>
+        </View>
+      </ScrollView>
 
       <View paddingHorizontal="16" paddingTop="16" paddingBottom={insets.bottom + 16}>
         <Button
