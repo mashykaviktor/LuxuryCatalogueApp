@@ -1,7 +1,7 @@
 import { Text, View } from '@tamagui/core';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView } from 'react-native';
+import { FlatList, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CATEGORIES, type Category } from '@/api/schema';
@@ -50,11 +50,7 @@ export default function Catalogue() {
         The Edit
       </Text>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 16 }}
-      >
+      <View flexDirection="row" gap="8" paddingHorizontal="16" paddingVertical="16">
         {FILTERS.map((filter) => (
           <Chip
             key={filter.label}
@@ -63,7 +59,7 @@ export default function Catalogue() {
             onPress={() => setCategory(filter.value)}
           />
         ))}
-      </ScrollView>
+      </View>
 
       {isPending ? (
         <View paddingHorizontal="16">
