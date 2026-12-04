@@ -88,14 +88,24 @@ export function ImageCarousel({ images, label }: { images: string[]; label: stri
     },
   });
 
+  // Re-sync the track to the current page on every layout pass (not just
+  // mount) — an orientation change calls this with a new width, and without
+  // re-deriving translateX from it the track stays offset by the old width
+  // while the pages themselves re-render at the new one.
+  function resyncTrack(previousWidth: number, width: number) {
+    translateX.value = previousWidth > 0 ? (translateX.value / previousWidth) * width : translateX.value;
+  }
+
   const trackStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
 
   function handleLayout(event: LayoutChangeEvent) {
     const width = event.nativeEvent.layout.width;
+    const previousWidth = pageWidthSV.value;
     setPageWidth(width);
     pageWidthSV.value = width;
+    resyncTrack(previousWidth, width);
   }
 
   return (
