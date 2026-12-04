@@ -1,5 +1,6 @@
 import { TamaguiProvider } from '@tamagui/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { fixtures } from '@/api/fixtures';
@@ -7,6 +8,10 @@ import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 
 import { ProductCard } from './ProductCard';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+}));
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
@@ -18,6 +23,7 @@ function Wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   useWishlistStore.setState({ ids: [] });
+  jest.clearAllMocks();
 });
 
 test('a sold-out product shows a "Sold out" badge, not "Members"', async () => {
@@ -48,13 +54,43 @@ test('the wishlist heart reflects and toggles the store state', async () => {
   const product = fixtures[0]!;
   await render(<ProductCard product={product} />, { wrapper: Wrapper });
 
-  const heart = screen.getByRole('button', { name: 'Wishlist' });
+  const heart = screen.getByRole('button', { name: `Add ${product.name} to wishlist` });
   expect(heart.props.accessibilityState).toMatchObject({ selected: false });
 
   await fireEvent.press(heart);
 
   expect(useWishlistStore.getState().ids).toEqual([product.id]);
-  expect(screen.getByRole('button', { name: 'Wishlist' }).props.accessibilityState).toMatchObject({
-    selected: true,
-  });
+  expect(
+    screen.getByRole('button', { name: `Remove ${product.name} from wishlist` }).props
+      .accessibilityState,
+  ).toMatchObject({ selected: true });
+});
+
+test('the wishlist heart and the navigation control are independent, sibling controls', async () => {
+  const product = fixtures[0]!;
+  await render(<ProductCard product={product} />, { wrapper: Wrapper });
+
+  const heart = screen.getByRole('button', { name: `Add ${product.name} to wishlist` });
+  const card = screen.getByRole('button', { name: new RegExp(`^${product.brand}`) });
+
+  expect(heart).not.toBe(card);
+});
+
+test('tapping the wishlist heart does not navigate to the product', async () => {
+  const product = fixtures[0]!;
+  await render(<ProductCard product={product} />, { wrapper: Wrapper });
+
+  await fireEvent.press(screen.getByRole('button', { name: `Add ${product.name} to wishlist` }));
+
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+test('tapping the card navigates to the product, leaving the wishlist state untouched', async () => {
+  const product = fixtures[0]!;
+  await render(<ProductCard product={product} />, { wrapper: Wrapper });
+
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${product.brand}`) }));
+
+  expect(router.push).toHaveBeenCalledWith(`/product/${product.id}`);
+  expect(useWishlistStore.getState().ids).toEqual([]);
 });
