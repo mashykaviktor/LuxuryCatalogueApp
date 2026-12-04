@@ -3,11 +3,13 @@
     "name": "LuxuryCatalogueApp",
     "slug": "LuxuryCatalogueApp",
     "version": "1.0.0",
+    "scheme": "luxurycatalogueapp",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.victor-mashyka.LuxuryCatalogueApp"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +22,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-image"
+    ]
   }
 }

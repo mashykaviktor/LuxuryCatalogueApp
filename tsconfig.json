@@ -1,6 +1,18 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    // TypeScript 6.0 changed `types`' default from "every package under
+    // ./node_modules/@types" to `[]`, specifically to stop builds
+    // unintentionally pulling in hundreds of declaration files — so this
+    // is required for @types/jest's ambient globals (test/expect/...) to
+    // resolve, not a restriction we're choosing to add. Any future
+    // devDependency that ships globals the same way (a separate @types/*
+    // package, not its own bundled .d.ts) needs adding here too.
+    "types": ["jest"]
   }
 }

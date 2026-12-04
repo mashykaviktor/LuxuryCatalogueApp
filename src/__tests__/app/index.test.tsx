@@ -1,0 +1,66 @@
+import { TamaguiProvider } from '@tamagui/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { ApiProvider } from '@/api/queries';
+import { createCatalogueApi } from '@/api/client';
+import { fixtures } from '@/api/fixtures';
+import { config } from '@/theme/tamagui.config';
+
+import Catalogue from '@/app/index';
+
+async function renderCatalogue(products: unknown = fixtures) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const api = createCatalogueApi({ latencyMs: 0, products });
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <TamaguiProvider config={config} defaultTheme="light">
+        <QueryClientProvider client={queryClient}>
+          <ApiProvider api={api}>{children}</ApiProvider>
+        </QueryClientProvider>
+      </TamaguiProvider>
+    );
+  }
+
+  return render(<Catalogue />, { wrapper: Wrapper });
+}
+
+test('shows a loading state, then the products', async () => {
+  await renderCatalogue();
+
+  expect(screen.getByLabelText('Loading products')).toBeOnTheScreen();
+
+  await waitFor(() => {
+    expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
+  });
+});
+
+test('filtering by a chip shows only that category', async () => {
+  await renderCatalogue();
+
+  await waitFor(() => {
+    expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
+  });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Watches' }));
+
+  await waitFor(() => {
+    const watch = fixtures.find((product) => product.category === 'watches')!;
+    expect(screen.getByLabelText(watch.brand, { exact: false })).toBeOnTheScreen();
+  });
+
+  const bag = fixtures.find((product) => product.category === 'bags')!;
+  expect(screen.queryByLabelText(bag.brand, { exact: false })).not.toBeOnTheScreen();
+});
+
+test('shows an error state with a retry action', async () => {
+  await renderCatalogue([{ not: 'a valid product' }]);
+
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+  });
+});
