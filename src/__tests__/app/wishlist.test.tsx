@@ -67,6 +67,13 @@ beforeEach(() => {
   useWishlistStore.setState({ ids: [] });
 });
 
+test('has an accessible back control, matching the product-detail pattern', async () => {
+  const { unmount } = await renderWishlist();
+
+  expect(screen.getByRole('button', { name: 'Back' })).toBeOnTheScreen();
+  await unmount();
+});
+
 test('shows the empty state when nothing is wishlisted', async () => {
   const { unmount } = await renderWishlist();
 

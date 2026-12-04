@@ -113,16 +113,28 @@ export default function Wishlist() {
 
   return (
     <View flex={1} backgroundColor="background">
-      <Text
-        fontFamily="heading"
-        fontSize="4"
-        color="color"
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap="8"
         paddingHorizontal="16"
         paddingTop={insets.top + 12}
         paddingBottom="16"
       >
-        Wishlist
-      </Text>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+        >
+          <Text fontFamily="body" fontSize="4" color="color">
+            ‹
+          </Text>
+        </Pressable>
+        <Text fontFamily="heading" fontSize="4" color="color">
+          Wishlist
+        </Text>
+      </View>
 
       {isPending ? (
         <View flex={1} alignItems="center" justifyContent="center">
