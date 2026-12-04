@@ -45,7 +45,7 @@ older Node otherwise).
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
-npx jest           # 50 tests
+npx jest           # 82 tests
 ```
 
 All three also run in CI on every push/PR — see
@@ -141,12 +141,42 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
   crash in this environment (a third-party package doing a plain `require()`
   of an ESM-only dependency). Tamagui's own setup guide says to skip it
   rather than fight it, so that's what happened here.
-- **Known, not fixed: `accent` (gold) has weak text contrast in light mode**
-  — roughly 1.7:1 against the `background`/`ivory` token, well under WCAG
-  AA's 4.5:1 for text. That's the brief's own specified token value used
-  exactly as specified (badges, "Members" labels, link-style actions), not
-  an implementation bug — flagging it here rather than silently overriding
-  a stated design choice.
+- **Decorative color tokens get a separate text-safe variant where the brief's
+  own color fails WCAG AA at the size it's actually used — the token stays,
+  a second one joins it.** `accent` (gold) is 3.15:1 on light mode's ivory
+  background; `colorMuted` (stone) is 3.46:1 on the same; `danger` (error
+  red) is 2.48:1 on dark mode's ink background — all below AA's 4.5:1 for
+  text, and none of them implementation bugs (they're the brief's own
+  palette, used as specified). Rather than darkening/lightening those tokens
+  globally — which would also change their *other* job (gold as a large
+  decorative glyph only needs the 3:1 non-text bar; error as a fixed
+  alert-red fill needs to read as "alert" regardless of theme, not be tuned
+  per theme) — each gets a sibling token used only where it renders as small
+  text: `accentText` (darker gold, light mode only — dark mode's gold
+  already clears 4.5:1 so it just reuses `accent`), `colorMuted` itself
+  getting a per-theme value (darker stone in light mode; dark mode's
+  unchanged), and `dangerText` (lighter red, dark mode only).
+  [`src/theme/contrast.ts`](src/theme/contrast.ts) is the WCAG contrast-ratio
+  math (unit-tested on its own), and
+  [`contrast.test.ts`](src/theme/contrast.test.ts) asserts the actual
+  shipped values for every semantic pairing the app renders — primary/muted/
+  accent/danger text, button and chip fills, both themes — 21 assertions
+  pulled from `tamagui.config.ts`'s real `config.themes`, not hand-typed hex
+  that could drift from it.
+- **`Button`, `Badge`, and `Chip` are `styled()` components with a typed
+  `variants` block, not plain components branching on props with
+  ternaries.** `Button` takes `tone` (`primary`/`danger`) and
+  `disabled`/`pressed` variants — `disabled` now actually suppresses
+  `onPress` and sets `accessibilityState.disabled` (previously accepted but
+  unused). `Chip` uses one `state` variant
+  (`default`/`selected`/`pressed`) rather than two independent booleans, so
+  selected-over-pressed precedence is explicit instead of depending on
+  variant merge order. `pressed` on both is driven by the wrapping
+  `Pressable`'s own render-prop, not Tamagui's built-in `press` pseudo state
+  — the pseudo only activates on whichever component actually receives the
+  touch, and here that's the outer `Pressable` (kept for its explicit
+  accessibility props and, on `Button`, its `disabled` handling), not the
+  styled frame inside it.
 - **Haptic feedback lives in the UI layer, not the Zustand store's
   `toggle()`** — even though every call site wants the same feedback, which
   would argue for putting it in one place in the store. Many tests call
