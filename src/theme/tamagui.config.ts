@@ -14,6 +14,19 @@ const color = {
   // light theme entirely.
   inkStrong: '#1C1A17',
   inkMuted: '#2E2B27',
+  // Text-safe variants of brief-specified colors that fail WCAG AA at small
+  // text sizes on their own theme's background (verified in
+  // contrast.test.ts, which asserts the actual numbers rather than these
+  // comments). Each is the brief's own color, darkened/lightened just
+  // enough to clear 4.5:1 — kept as a separate token rather than changing
+  // `gold`/`stone`/`error` themselves, since those still need to serve their
+  // original (not-necessarily-text) role unchanged: `gold` as the
+  // decorative accent (large glyphs, fills — only needs the UI-indicator
+  // 3:1 bar), `stone` as dark theme's already-passing muted text, `error` as
+  // the fixed alert red used for fills regardless of theme.
+  goldText: '#866A2E', // gold darkened for light-theme small text (4.61:1 on ivory, vs gold's own 3.15:1)
+  stoneText: '#746C65', // stone darkened for light-theme muted text (4.66:1 on ivory, vs stone's own 3.46:1)
+  errorText: '#B76767', // error lightened for dark-theme danger text (4.58:1 on ink, vs error's own 2.48:1)
 };
 
 const scale = { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, 48: 48 };
@@ -47,18 +60,34 @@ const bodyFont = createFont({
 });
 
 // Both themes expose the same keys per the brief; only the mapping to
-// tokens differs.
+// tokens differs. Two keys are deliberately NOT the same literal color in
+// both themes, unlike the rest: `colorMuted` and `accentText`/`dangerText`
+// use the darkened/lightened `*Text` tokens above where the brief's plain
+// color would fail small-text contrast on that theme's background, and the
+// brief's own color everywhere it already passes. See contrast.test.ts for
+// the actual verified ratios driving each choice.
 const light = {
   background: tokens.color.ivory,
   backgroundStrong: tokens.color.white,
   backgroundMuted: tokens.color.sand,
   color: tokens.color.ink,
-  colorMuted: tokens.color.stone,
+  colorMuted: tokens.color.stoneText, // plain `stone` is 3.46:1 on ivory — fails AA
   borderColor: tokens.color.sand,
+  // Decorative accent: large glyphs/fills only (3.15:1 on ivory clears the
+  // 3:1 non-text/large-text bar but not 4.5:1) — never use for small text.
   accent: tokens.color.gold,
-  // ink-on-gold passes WCAG AA (~8:1); white-on-gold does not (~1.8:1).
+  // ink-on-gold is 5.36:1 (passes AA); white-on-gold is 3.48:1 (fails).
   accentContrast: tokens.color.ink,
+  // Small-text-safe accent (badges, links): plain `gold` fails AA here.
+  accentText: tokens.color.goldText,
+  // Fixed alert red for fills (swipe-to-remove, a prospective danger
+  // button) — same value in both themes on purpose, unlike `colorMuted`/
+  // `accentText` above; a button needs a consistently "alert-strength" red
+  // regardless of theme, not a text-contrast-tuned one.
   danger: tokens.color.error,
+  // Small-text-safe danger (Badge "Sold out" etc.): plain `error` already
+  // passes AA on ivory (6.80:1), so this is just `danger` itself here.
+  dangerText: tokens.color.error,
 };
 
 const dark = {
@@ -66,11 +95,16 @@ const dark = {
   backgroundStrong: tokens.color.inkStrong,
   backgroundMuted: tokens.color.inkMuted,
   color: tokens.color.ivory,
-  colorMuted: tokens.color.stone,
+  colorMuted: tokens.color.stone, // 4.89:1 on ink — passes AA as-is here
   borderColor: tokens.color.inkMuted,
   accent: tokens.color.gold,
   accentContrast: tokens.color.ink,
+  // 5.36:1 on ink — plain `gold` already passes AA here (unlike on ivory).
+  accentText: tokens.color.gold,
   danger: tokens.color.error,
+  // Plain `error` is 2.48:1 on ink — fails badly. `errorText` is the same
+  // red lightened just enough to clear 4.5:1 (4.58:1).
+  dangerText: tokens.color.errorText,
 };
 
 export const config = createTamagui({
