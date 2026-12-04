@@ -143,13 +143,17 @@ export default function Wishlist() {
           </Text>
         </View>
       ) : isError ? (
-        <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        <View flex={1} alignItems="center" justifyContent="center">
+          <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        </View>
       ) : ids.length === 0 ? (
-        <EmptyState
-          message="Your wishlist is empty"
-          actionLabel="Browse the edit"
-          onAction={() => router.push('/')}
-        />
+        <View flex={1} alignItems="center" justifyContent="center">
+          <EmptyState
+            message="Your wishlist is empty"
+            actionLabel="Browse the edit"
+            onAction={() => router.push('/')}
+          />
+        </View>
       ) : (
         <FlatList
           data={products}
