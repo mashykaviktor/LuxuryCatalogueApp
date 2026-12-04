@@ -1,7 +1,9 @@
 import { Text, View } from '@tamagui/core';
 import * as Haptics from 'expo-haptics';
 import { Link, router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView } from 'react-native';
+import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProduct } from '@/api/queries';
@@ -14,6 +16,34 @@ import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { LinkText } from '@/ui/LinkText';
 
+// Rendered in every state (loading/error/404/loaded), not just the happy
+// path — previously only the loaded product showed a back button, so a
+// generic fetch error left the screen with no way back except the native
+// swipe-back gesture.
+function ProductHeader({ insets, right }: { insets: EdgeInsets; right?: ReactNode }) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      justifyContent="space-between"
+      paddingHorizontal="16"
+      paddingTop={insets.top + 12}
+    >
+      <Pressable
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        hitSlop={8}
+      >
+        <Text fontFamily="body" fontSize="4" color="color">
+          ‹
+        </Text>
+      </Pressable>
+      {right}
+    </View>
+  );
+}
+
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: product, isPending, isError, error, refetch } = useProduct(id);
@@ -23,13 +53,16 @@ export default function ProductDetail() {
 
   if (isError && error instanceof NotFoundError) {
     return (
-      <View flex={1} backgroundColor="background" alignItems="center" justifyContent="center" gap="16" padding="16">
-        <Text fontFamily="body" fontSize="3" color="color" textAlign="center">
-          This piece is no longer available
-        </Text>
-        <Link href="/" accessibilityLabel="Back to catalogue">
-          <LinkText label="Back to catalogue" />
-        </Link>
+      <View flex={1} backgroundColor="background">
+        <ProductHeader insets={insets} />
+        <View flex={1} alignItems="center" justifyContent="center" gap="16" padding="16">
+          <Text fontFamily="body" fontSize="3" color="color" textAlign="center">
+            This piece is no longer available
+          </Text>
+          <Link href="/" accessibilityLabel="Back to catalogue">
+            <LinkText label="Back to catalogue" />
+          </Link>
+        </View>
       </View>
     );
   }
@@ -37,17 +70,23 @@ export default function ProductDetail() {
   if (isError) {
     return (
       <View flex={1} backgroundColor="background">
-        <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        <ProductHeader insets={insets} />
+        <View flex={1} alignItems="center" justifyContent="center">
+          <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        </View>
       </View>
     );
   }
 
   if (isPending || !product) {
     return (
-      <View flex={1} backgroundColor="background" alignItems="center" justifyContent="center">
-        <Text fontFamily="body" fontSize="3" color="colorMuted">
-          Loading…
-        </Text>
+      <View flex={1} backgroundColor="background">
+        <ProductHeader insets={insets} />
+        <View flex={1} alignItems="center" justifyContent="center">
+          <Text fontFamily="body" fontSize="3" color="colorMuted">
+            Loading…
+          </Text>
+        </View>
       </View>
     );
   }
@@ -62,35 +101,22 @@ export default function ProductDetail() {
 
   return (
     <View flex={1} backgroundColor="background">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal="16"
-        paddingTop={insets.top + 12}
-      >
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={8}
-        >
-          <Text fontFamily="body" fontSize="4" color="color">
-            ‹
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={handleToggle}
-          accessibilityRole="button"
-          accessibilityLabel="Wishlist"
-          accessibilityState={{ selected: wishlisted }}
-          hitSlop={8}
-        >
-          <Text fontSize="4" color={wishlisted ? 'accent' : 'colorMuted'}>
-            {wishlisted ? '♥' : '♡'}
-          </Text>
-        </Pressable>
-      </View>
+      <ProductHeader
+        insets={insets}
+        right={
+          <Pressable
+            onPress={handleToggle}
+            accessibilityRole="button"
+            accessibilityLabel="Wishlist"
+            accessibilityState={{ selected: wishlisted }}
+            hitSlop={8}
+          >
+            <Text fontSize="4" color={wishlisted ? 'accent' : 'colorMuted'}>
+              {wishlisted ? '♥' : '♡'}
+            </Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
         <View margin="16" borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">

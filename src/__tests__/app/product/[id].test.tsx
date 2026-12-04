@@ -86,7 +86,7 @@ test('the wishlist button toggles its label', async () => {
   await unmount();
 });
 
-test('an unknown id shows the 404 copy with no retry button', async () => {
+test('an unknown id shows the 404 copy with no retry button, but a back button', async () => {
   mockId = 'does-not-exist';
   const { unmount } = await renderProductDetail({ seedListCache: false });
 
@@ -94,5 +94,6 @@ test('an unknown id shows the 404 copy with no retry button', async () => {
     expect(screen.getByText('This piece is no longer available')).toBeOnTheScreen();
   });
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Back' })).toBeOnTheScreen();
   await unmount();
 });
