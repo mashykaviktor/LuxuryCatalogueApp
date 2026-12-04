@@ -39,10 +39,11 @@ to the Stage B–F "luxury refinement" work this handover is about.)
 
 As of this handover: **Stage A is merged** (PR #1, into `main`). **Stage B
 (mobile correctness) and Stage C (Tamagui design-system ownership) are
-complete**, on branch `feat/luxury-refinement`, not yet pushed, no PR open.
-**Stage D (visual refinement) has not started** — this handover exists
-specifically so a fresh session can pick it up. See §5–§7 for everything
-needed to resume.
+complete**, and **Stage D's D1/D6–D9 (execution polish) are also now
+complete** (§7a) — all on branch `feat/luxury-refinement`, pushed, with
+**PR #2 open as a draft** against `main`. **D2/D3 (photography) remain
+blocked** on externally-generated assets. See §5–§7a for everything needed
+to resume at Phase E or D2/D3.
 
 ## 2. Current implementation and architecture
 
@@ -103,24 +104,25 @@ clauses on native, not `pressStyle`/`hoverStyle`), and Reanimated 4's
 `withSpring` already respects the system reduced-motion setting without any
 extra config).
 
-## 4. Git / PR status (as of this handover — 2026-12-04, re-verified fresh)
+## 4. Git / PR status (updated 2026-12-04, Phase D session — re-verified fresh)
 
 - **Branch:** `feat/luxury-refinement`, created from `main` after PR #1
-  merged. Clean working tree (`git status` → "nothing to commit").
-- **HEAD:** `4cb12d8` — "fix: revert category chips to a plain row, not a
-  horizontal ScrollView".
-- **Not pushed.** `origin` has no `feat/luxury-refinement` branch yet —
-  confirmed via `git branch -r` (only `origin/feat/catalogue-app` and
-  `origin/main` exist remotely). **No PR #2 exists.** Push and open the PR
-  when Stage D–F work is further along or when explicitly asked to —
-  nothing in this handover authorizes pushing on its own.
-- **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z
-  (created 2026-12-02T14:10:06Z). CI green on the merge commit.
-- **Local quality gates, re-run fresh at the end of this session** (not
-  carried over from memory): `npx tsc --noEmit` clean, `npx expo lint`
-  clean, `npx jest` → **15 suites, 82/82 passing**. Re-run these yourself
-  before trusting them further into a new session — they're a snapshot, not
-  a guarantee against environment drift.
+  merged. Clean working tree.
+- **HEAD:** `6fb3179` — "fix: vertically center the wishlist's error and
+  empty states (D8)".
+- **Pushed.** `origin/feat/luxury-refinement` exists. **PR #2 is open as a
+  draft**: https://github.com/mashykaviktor/LuxuryCatalogueApp/pull/2 —
+  "Refine luxury UX, design system and application reliability", targeting
+  `main`. Still in draft; do not mark ready for review or merge without
+  explicit approval.
+- **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
+- **Remote CI on PR #2's current HEAD (`6fb3179`): green** (`gh pr checks 2`
+  → `test: pass`), confirmed fresh this session, not assumed.
+- **Local quality gates, re-run fresh at the end of this session:**
+  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **15 suites,
+  83/83 passing** (82 carried over from Stage B/C + 1 new regression test
+  for the chip-wrap fix, §7a below). Re-run these yourself before trusting
+  them further into a new session.
 
 ## 5. Stage B — mobile correctness (complete)
 
@@ -254,14 +256,13 @@ All on `feat/luxury-refinement`, in commit order:
   fresh full `iOS Bundled … (NNNN modules)` line) over trusting a
   Fast-Refresh-patched reload, especially after removing/renaming anything.
 
-## 7. Approved Stage D–F plan (not yet started — resume here)
+## 7. Approved Stage D–F plan (D1, D6–D9 now complete — see §7a; resume at D2/D3 or Phase E)
 
 This is the agreed scope for the rest of this branch, carried over verbatim
 from the prior handover with D1–D9's identifiers, scope, and acceptance
 criteria preserved. **Do not re-litigate this plan without new evidence** —
-it was already agreed; Stage B/C above is what "agreed scope, now done"
-looks like. **Do not start implementation until the repo owner explicitly
-says to.**
+it was already agreed; Stage B/C above (and §7a below) is what "agreed
+scope, now done" looks like.
 
 ### Git workflow (unchanged from the prior handover, still applies)
 Already on `feat/luxury-refinement` with Stage B/C committed. Continue
@@ -305,6 +306,76 @@ requesting merge. Push and open the PR only when asked.
   checking by hand since the `ScrollView` approach is reverted); native
   visual verification of `Button` (all tones), product detail, and the
   wishlist screen, per §6's "not visually verified" list.
+
+## 7a. Phase D — what was actually done this session (D1, D6–D9 complete)
+
+All on `feat/luxury-refinement`, in commit order, pushed and CI-green on
+PR #2:
+
+1. **`13dfca1`** — the outstanding Dynamic-Type verification from §6/§7 was
+   done first, by hand, before any polish work: an iPhone SE simulator
+   (narrow, 375pt-wide device) had Expo Go installed by copying the already-
+   downloaded `.app` bundle from another simulator's container (no network
+   download needed — the thing that failed in a prior session), and
+   `xcrun simctl ui <device> content_size accessibility-extra-extra-extra-large`
+   set the largest accessibility text size. Screenshotted both before and
+   after. **A real bug was confirmed, not the hypothetical one B3 guessed
+   at**: at that size, "Watches" and part of "Shoes" rendered entirely
+   off-screen, unreachable, with the original no-wrap chip row. Fixing it
+   needed two things, not just `flexWrap`: the chip row itself now wraps,
+   *and* the whole header (wordmark, heading, chips) moved into the
+   catalogue's `FlatList`'s `ListHeaderComponent` (with a `ScrollView` for
+   the loading/error/empty branches that don't use a `FlatList`) — wrapping
+   alone still clipped the last chip, because the header previously sat
+   outside any scrollable area. Confirmed fixed by screenshot at the same
+   AX5 size; confirmed no regression at the normal size. New regression
+   test asserts the chip row's resolved style has `flexWrap: 'wrap'`
+   (`src/__tests__/app/index.test.tsx`) — the only way to catch this class
+   of regression in Jest, since RNTL doesn't do real layout.
+2. **`d50b779`** (D9) — the product card gained the same pressed-opacity
+   feedback `Button`/`Chip` already had; it was the one navigable, tappable
+   surface in the app with no visual press feedback at all.
+3. **`569c357`** (D6) — catalogue's error/empty states now vertically center
+   in the remaining viewport instead of top-aligning with dead space below.
+   The loading skeleton stays top-aligned on purpose (it previews the real
+   grid's shape).
+4. **`1cdb04c`** (D7) — product detail's header (back button, and the
+   wishlist heart once a product has loaded) now renders in *every* state,
+   not just the loaded one. Previously a generic fetch error left the screen
+   with no way back except a swipe gesture, and the 404 state relied solely
+   on its own "Back to catalogue" link. Loading/error content now also
+   centers vertically. **This is also the first real on-device visual
+   verification of product detail** (§6/§7's outstanding item) — screenshot-
+   confirmed via deep link for the loaded-product view and the 404 view, in
+   both themes. The generic (non-404) error branch is structurally identical
+   but wasn't itself reachable without network mocking, so it's not directly
+   screenshotted.
+5. **`6fb3179`** (D8) — same centering fix applied to the wishlist's
+   error/empty states. **First real on-device visual verification of the
+   wishlist screen**: the empty state, screenshot-confirmed via deep link in
+   both themes.
+
+**What this means for §6/§7's "not visually verified" list:** product
+detail (loaded + 404 views) and wishlist (empty view) have now actually
+been seen rendering correctly on a simulator, in both themes — not just
+reasoned about from code. What's still **not** verified, because it needs
+an actual tap and no touch-injection tool is available in this environment
+(same constraint as before — not re-attempted; see §9):
+- `Button`'s `danger` tone (no screen currently reaches one).
+- The product detail carousel's swipe gesture itself, and the wishlist
+  heart's tap-to-toggle, on-device (component tests cover the accessibility
+  actions and state changes; the actual gesture/touch is untested here).
+- The wishlist's *populated* list row (thumbnail, remove button) and
+  swipe-to-remove — only the empty state was reachable without a tap.
+- Product detail's generic (non-404) error branch's rendering, specifically
+  (the 404 branch and the loaded view were both confirmed; this one
+  structurally shares the same `ProductHeader` and centering but wasn't
+  itself triggered).
+
+These are carried forward as the Phase E manual-verification checklist —
+the repo owner will perform them directly (see §9's approval boundaries:
+no touch-injection tooling or Accessibility-permission changes were made to
+work around this, per explicit instruction).
 
 ### Phase E — Testing
 Extend, don't replace, existing coverage: design-system variant/a11y-state
@@ -373,19 +444,18 @@ Carried over unchanged:
 
 ## 10. Prioritised next steps
 
-1. Get explicit confirmation to begin Phase D implementation (this handover
-   was written specifically to *not* start it yet).
-2. Before or alongside D1/D6–D9: finish the outstanding native visual
-   verification from §6/§7 if a touch-injection tool becomes available
-   (`Button` tones, product detail, wishlist) — this is higher-value than
-   new polish work on screens nobody has actually seen render correctly on
-   a device yet.
-3. Implement D1 and D6–D9 (execution polish on existing screens), committing
-   in small steps per the repo's standing workflow.
-4. Check in on D2/D3's blocker (`assets/products/` existence) before
-   finishing Phase D — don't let it silently stay blocked past the point
-   where it should have been escalated.
-5. Phase E: add tests for whatever new logic Phase D introduces.
-6. Phase F: recapture screenshots and record the demo video once D2/D3 and
-   D6–D9 are actually done, not before.
-7. Push `feat/luxury-refinement` and open PR #2 only when explicitly asked.
+1. **Done this session:** D1/D6–D9 implemented (§7a), PR #2 opened as a
+   draft and pushed, CI green.
+2. Check in on D2/D3's blocker (`assets/products/` existence) — still
+   blocked as of this session; the owner is generating the 21 WebP assets
+   separately. Don't start wiring them in until they land.
+3. Phase E, when explicitly started: work through §7a's manual-verification
+   checklist by hand (the repo owner has said they'll do this personally —
+   `Button` danger tone, both gestures, the populated wishlist row, the
+   generic product-detail error view), plus any new logic Phase D's own
+   changes need tests for (the chip-wrap regression test already landed in
+   §7a's `13dfca1`).
+4. Phase F: recapture screenshots and record the demo video once D2/D3 land
+   and the Phase E manual checklist is actually done, not before.
+5. Do not mark PR #2 ready for review, merge it, or start Phase E without
+   the repo owner's explicit go-ahead at that specific checkpoint.
