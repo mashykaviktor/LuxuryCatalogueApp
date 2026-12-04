@@ -1,7 +1,8 @@
 import { Text, View } from '@tamagui/core';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
+import { FlatList, RefreshControl, ScrollView } from 'react-native';
+import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CATEGORIES, type Category } from '@/api/schema';
@@ -21,14 +22,23 @@ const FILTERS: { label: string; value: Category | undefined }[] = [
   })),
 ];
 
-export default function Catalogue() {
-  const [category, setCategory] = useState<Category | undefined>(undefined);
-  const { data, isPending, isError, isRefetching, refetch } = useProducts(category);
-  const wishlistCount = useWishlistCount();
-  const insets = useSafeAreaInsets();
-
+// Shared across every data state (loading/error/empty/loaded) so the chip
+// row's flexWrap has somewhere to grow into — at large accessibility text
+// sizes the row wraps to multiple lines, and this header only stays fully
+// reachable if its parent can scroll (see the FlatList/ScrollView split below).
+function CatalogueHeader({
+  wishlistCount,
+  insets,
+  category,
+  onSelectCategory,
+}: {
+  wishlistCount: number;
+  insets: EdgeInsets;
+  category: Category | undefined;
+  onSelectCategory: (category: Category | undefined) => void;
+}) {
   return (
-    <View flex={1} backgroundColor="background">
+    <View>
       <View
         flexDirection="row"
         alignItems="center"
@@ -50,34 +60,70 @@ export default function Catalogue() {
         The Edit
       </Text>
 
-      <View flexDirection="row" gap="8" paddingHorizontal="16" paddingVertical="16">
+      <View
+        flexDirection="row"
+        flexWrap="wrap"
+        gap="8"
+        paddingHorizontal="16"
+        paddingVertical="16"
+      >
         {FILTERS.map((filter) => (
           <Chip
             key={filter.label}
             label={filter.label}
             selected={category === filter.value}
-            onPress={() => setCategory(filter.value)}
+            onPress={() => onSelectCategory(filter.value)}
           />
         ))}
       </View>
+    </View>
+  );
+}
 
+export default function Catalogue() {
+  const [category, setCategory] = useState<Category | undefined>(undefined);
+  const { data, isPending, isError, isRefetching, refetch } = useProducts(category);
+  const wishlistCount = useWishlistCount();
+  const insets = useSafeAreaInsets();
+
+  const header = (
+    <CatalogueHeader
+      wishlistCount={wishlistCount}
+      insets={insets}
+      category={category}
+      onSelectCategory={setCategory}
+    />
+  );
+
+  return (
+    <View flex={1} backgroundColor="background">
       {isPending ? (
-        <View paddingHorizontal="16">
-          <CatalogueSkeleton />
-        </View>
+        <ScrollView>
+          {header}
+          <View paddingHorizontal="16">
+            <CatalogueSkeleton />
+          </View>
+        </ScrollView>
       ) : isError ? (
-        <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        <ScrollView>
+          {header}
+          <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+        </ScrollView>
       ) : data.length === 0 ? (
-        <EmptyState
-          message="Nothing here yet"
-          actionLabel="Show all"
-          onAction={() => setCategory(undefined)}
-        />
+        <ScrollView>
+          {header}
+          <EmptyState
+            message="Nothing here yet"
+            actionLabel="Show all"
+            onAction={() => setCategory(undefined)}
+          />
+        </ScrollView>
       ) : (
         <FlatList
           data={data}
           keyExtractor={(product) => product.id}
           numColumns={2}
+          ListHeaderComponent={header}
           columnWrapperStyle={{ gap: 16, paddingHorizontal: 16 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 32 }}
           renderItem={({ item }) => <ProductCard product={item} />}

@@ -64,3 +64,14 @@ test('shows an error state with a retry action', async () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
   });
 });
+
+test('category chips wrap instead of overflowing at large Dynamic Type sizes', async () => {
+  await renderCatalogue();
+
+  await waitFor(() => {
+    expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
+  });
+
+  const chipRow = screen.getByRole('button', { name: 'All' }).parent;
+  expect(chipRow?.props.style).toMatchObject({ flexWrap: 'wrap' });
+});
