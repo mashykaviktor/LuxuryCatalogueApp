@@ -40,10 +40,12 @@ to the Stage B–F "luxury refinement" work this handover is about.)
 As of this handover: **Stage A is merged** (PR #1, into `main`). **Stage B
 (mobile correctness) and Stage C (Tamagui design-system ownership) are
 complete**, and **Stage D's D1/D6–D9 (execution polish) are also now
-complete** (§7a) — all on branch `feat/luxury-refinement`, pushed, with
+complete** (§7a), **with a post-review corrective pass also complete and
+approved** (§7b) — all on branch `feat/luxury-refinement`, pushed, with
 **PR #2 open as a draft** against `main`. **D2/D3 (photography) remain
-blocked** on externally-generated assets. See §5–§7a for everything needed
-to resume at Phase E or D2/D3.
+blocked** on externally-generated assets. **A separate, approved final
+visual refinement pass is planned for the next session** (not yet started —
+see §7c). See §5–§7c for everything needed to resume.
 
 ## 2. Current implementation and architecture
 
@@ -104,34 +106,45 @@ clauses on native, not `pressStyle`/`hoverStyle`), and Reanimated 4's
 `withSpring` already respects the system reduced-motion setting without any
 extra config).
 
-## 4. Git / PR status (updated 2026-12-04, post-review corrective pass)
+## 4. Git / PR status (updated 2026-12-05, ready for a fresh session)
 
 - **Branch:** `feat/luxury-refinement`, created from `main` after PR #1
-  merged. Clean working tree.
-- **HEAD:** `f552314` — "fix: make the product card's wishlist toggle a
-  sibling, not a nested Pressable".
+  merged. Clean working tree (`git status` → nothing to commit, re-verified
+  fresh at the start of this update).
+- **HEAD:** `622c767` — "docs: record the post-review corrective pass in
+  the handover".
 - **Pushed.** `origin/feat/luxury-refinement` exists. **PR #2 is open as a
   draft**: https://github.com/mashykaviktor/LuxuryCatalogueApp/pull/2 —
   "Refine luxury UX, design system and application reliability", targeting
   `main`. Still in draft; do not mark ready for review or merge without
   explicit approval.
 - **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
-- **Remote CI on PR #2's current HEAD (`f552314`): green** (`gh pr checks 2`
-  → `test: pass`), confirmed fresh this session, not assumed.
+- **Remote CI on PR #2's current HEAD (`622c767`): green**
+  (`gh pr checks 2` → `test: pass`), confirmed fresh via `gh pr view 2
+  --json statusCheckRollup`, not assumed.
 - **Local quality gates, re-run fresh at the end of this session:**
-  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **15 suites,
-  91/91 passing** (83 after D1/D6–D9 + 8 new from the corrective pass in
-  §7b: 1 catalogue refetch-error test, 1 wishlist refetch-error test, 1
-  product-detail refetch-error test, 2 navigateBack unit tests, 3 ProductCard
-  sibling-control tests, minus none removed — see §7b for the exact
-  breakdown). Re-run these yourself before trusting them further into a new
+  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **16 suites,
+  91/91 passing** (83 after D1/D6–D9 (§7a) + 8 new from the corrective pass
+  (§7b): 1 catalogue refetch-error test, 1 wishlist refetch-error test, 1
+  product-detail refetch-error test, 2 navigateBack unit tests (new suite,
+  `src/lib/navigation.test.ts`), 3 ProductCard sibling-control tests, none
+  removed). Re-run these yourself before trusting them further into a new
   session.
-- An independent engineering review of commits `13dfca1`..`6fb3179` (the
-  D1/D6–D9 work) found four real issues, all now fixed on this branch —
-  see §7b. Nothing in that review required reopening D1/D6–D9's own design
-  decisions; all four were either a missed edge case (nested Pressable,
-  deep-link history, stale-error branching) or a request for visual
-  evidence that hadn't been provided yet.
+- **An independent engineering review of commits `13dfca1`..`6fb3179` (the
+  D1/D6–D9 work) found four real issues; all four were fixed in the
+  corrective pass (§7b: commits `a47a41b`, `7d3bfb7`, `f552314`,
+  `622c767`), and that corrective pass has itself since been reviewed and
+  approved.** Nothing in either review required reopening D1/D6–D9's own
+  design decisions — all four issues were either a missed edge case (nested
+  Pressable, deep-link history, stale-error branching) or a request for
+  visual evidence that hadn't been provided yet, not a flaw in the
+  approach. **The independent visual review (based on the seven screenshots
+  in §7b/§7c) is also complete** — a separate, already-approved final
+  visual refinement prompt will be supplied in the next session; this
+  handover's job is to make that session self-sufficient, not to start that
+  work.
+- **Submission deadline: Monday 2026-12-07** (unchanged from §1 — two days
+  out as of this update).
 
 ## 5. Stage B — mobile correctness (complete)
 
@@ -265,7 +278,7 @@ All on `feat/luxury-refinement`, in commit order:
   fresh full `iOS Bundled … (NNNN modules)` line) over trusting a
   Fast-Refresh-patched reload, especially after removing/renaming anything.
 
-## 7. Approved Stage D–F plan (D1, D6–D9 now complete — see §7a; resume at D2/D3 or Phase E)
+## 7. Approved Stage D–F plan (D1, D6–D9 complete and reviewed — see §7a–§7c)
 
 This is the agreed scope for the rest of this branch, carried over verbatim
 from the prior handover with D1–D9's identifiers, scope, and acceptance
@@ -434,19 +447,56 @@ after each push:
    `"Add/Remove {name} to/from wishlist"`. Four new tests cover: label
    correctness, the two controls being distinct elements, a heart tap not
    calling `router.push`, and a card tap not touching wishlist state.
-4. **Visual evidence** — seven simulator screenshots were captured and
-   saved locally (not committed to the repo) for the reviewer's own
-   independent judgment of the Quiet Luxury / Editorial Minimalism
-   direction: catalogue (light/dark), product detail (light/dark), wishlist
-   empty (light/dark), and the catalogue at the largest accessibility text
-   size on the narrow iPhone SE simulator. One capture
-   (wishlist-empty-dark) needed a retake — the first attempt landed on a
-   stale mid-transition frame with a background color that matched no
+4. **Visual evidence** — seven simulator screenshots were captured for the
+   reviewer's own independent judgment of the Quiet Luxury / Editorial
+   Minimalism direction: catalogue (light/dark), product detail
+   (light/dark), wishlist empty (light/dark), and the catalogue at the
+   largest accessibility text size on the narrow iPhone SE simulator. One
+   capture (wishlist-empty-dark) needed a retake — the first attempt landed
+   on a stale mid-transition frame with a background color that matched no
    theme token, before the color-scheme change had fully propagated to the
    running app; terminating and relaunching Expo Go produced the correct
    near-black `ink` background. No new automation tooling or macOS
    Accessibility permission changes were used to capture these — same
-   `xcrun simctl`/deep-link/screenshot approach as before.
+   `xcrun simctl`/deep-link/screenshot approach as before. Saved at
+   `docs/screenshots/review-2026-12-04/` (git-excluded via a line in
+   `.git/info/exclude`, not `.gitignore` — local-only, never committed, not
+   visible to other clones of this repo) — see §7c for why this directory,
+   not the session scratchpad they were first written to.
+
+## 7c. Session wrap-up (2026-12-05) — ready for a fresh session
+
+**The independent visual review referenced throughout §7b is complete and
+approved** (both the four corrective-pass issues and the screenshots
+themselves). **A separate, already-approved final visual refinement pass
+is planned for the next session** — its actual prompt/scope will be
+supplied then, not derived from this handover. This session did no further
+application-code changes beyond what's described in §7a/§7b; it only:
+
+- Moved the seven screenshots from the session's temporary scratchpad
+  directory (which does not persist across sessions) to
+  `docs/screenshots/review-2026-12-04/` inside the repo, excluded from git
+  via `.git/info/exclude` so they survive on this machine without ever
+  being tracked or pushed. If a fresh session runs on a different machine
+  or a fresh clone, these won't be present — regenerate them with the same
+  `xcrun simctl` deep-link/screenshot approach (§7b point 4) if needed
+  again, rather than assuming they exist.
+- Stopped the one lingering background process from earlier in this
+  session: a `node .../expo/bin/cli start` Metro bundler (and its `npm
+  exec` parent), left running after the on-device verification work in
+  §7a/§7b. Killed cleanly; nothing else was left running. A fresh session
+  needing the dev server again should start its own
+  (`npx expo start` or `npx expo start --clear` per §6's Fast-Refresh
+  caveat).
+- Updated this handover (§1, §4, this section) to the current checkpoint.
+  No code, dependencies, or test files were touched.
+
+**Nothing is blocking a fresh session from starting immediately on the
+next approved piece of work** (the final visual refinement pass, once its
+prompt arrives) **or on D2/D3 if the photography assets have landed by
+then** — check `ls assets/products/` fresh rather than trusting this
+handover's "still blocked" claim, since that's exactly the kind of fact
+that changes between sessions without this file being updated.
 
 ### Phase E — Testing
 Extend, don't replace, existing coverage: design-system variant/a11y-state
@@ -515,23 +565,29 @@ Carried over unchanged:
 
 ## 10. Prioritised next steps
 
-1. **Done this session:** D1/D6–D9 implemented (§7a); an independent review
-   of those commits found four real issues, all fixed with regression tests
-   (§7b); PR #2 opened as a draft, pushed, CI green on both rounds.
-2. Check in on D2/D3's blocker (`assets/products/` existence) — still
-   blocked as of this session; the owner is generating the 21 WebP assets
-   separately. Don't start wiring them in until they land.
-3. Phase E, when explicitly started: work through §7a's manual-verification
+1. **Done across this session and the one before it:** D1/D6–D9 implemented
+   (§7a); an independent review of those commits found four real issues,
+   all fixed with regression tests (§7b); that corrective pass and the
+   seven review screenshots were themselves reviewed and approved (§7c);
+   PR #2 opened as a draft, pushed, CI green throughout.
+2. **Next, when its prompt arrives:** a separate, already-approved final
+   visual refinement pass (§7c) — a fresh session should expect this as the
+   next piece of work, not re-derive scope from this handover.
+3. Check in on D2/D3's blocker (`assets/products/` existence) fresh — do
+   not trust "still blocked" from this handover without re-checking; the
+   owner is generating the 21 WebP assets separately and they may have
+   landed since. Don't start wiring them in until confirmed.
+4. Phase E, when explicitly started: work through §7a's manual-verification
    checklist by hand (the repo owner has said they'll do this personally —
    `Button` danger tone, both gestures, the populated wishlist row, the
-   generic product-detail error view), plus any new logic Phase D's own
-   changes need tests for (already done for the issues in §7a/§7b as they
-   were found — e.g. the chip-wrap test in `13dfca1`, the refetch-error
-   tests in `a47a41b`).
-4. Phase F: recapture screenshots and record the demo video once D2/D3 land
+   generic product-detail error view), plus any new logic from the final
+   visual refinement pass needs tests for.
+5. Phase F: recapture screenshots and record the demo video once D2/D3 land
    and the Phase E manual checklist is actually done, not before. The seven
-   screenshots from §7b's visual-evidence request are for independent
-   review of this session's work, not final portfolio screenshots — they
-   were saved outside the repo, not committed.
-5. Do not mark PR #2 ready for review, merge it, or start Phase E without
+   screenshots from §7b/§7c are for independent review, not final portfolio
+   screenshots — they're git-excluded, not committed (§7c).
+6. Do not mark PR #2 ready for review, merge it, or start Phase E without
    the repo owner's explicit go-ahead at that specific checkpoint.
+7. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
+   remaining from the current date rather than trusting a number copied
+   from an earlier draft of this handover.
