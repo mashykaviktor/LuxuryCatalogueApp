@@ -19,16 +19,34 @@ The full spec this was built against is [`docs/BRIEF.md`](docs/BRIEF.md).
 
 ```bash
 npm install
-npx expo start
+npx expo run:ios      # or: npx expo run:android
 ```
 
-Then press `i` for iOS Simulator, `a` for Android, or scan the QR code with
-the **Expo Go** app on a physical device. Reanimated 4 and Gesture Handler 3
-(the carousel's gesture, the wishlist's swipe-to-remove) run fine in Expo Go
-for this app — confirmed on a real device, no development build needed for
-those. **MMKV query cache persistence is a real exception**: it's built on
-Nitro Modules, a compiled native module Expo Go doesn't bundle. If Expo Go
-can't load it, use a development build instead: `npx expo run:ios` / `run:android`.
+This app requires a **development build**, not Expo Go. Query cache
+persistence ([`src/api/persister.ts`](src/api/persister.ts)) is wired in
+unconditionally at startup and is built on Nitro Modules, a compiled native
+module Expo Go doesn't bundle — opening this project in Expo Go fails at
+launch (confirmed on a real run: a `NitroModules` "Turbo/Native-Module could
+not be found" error, before the catalogue ever renders), it doesn't degrade
+gracefully to in-memory caching.
+
+`npx expo run:ios` / `run:android` builds and installs the development
+client once (several minutes the first time). After that, `npm run ios` /
+`npm run android` (or `npx expo start --dev-client`) starts the dev server
+against the already-installed client — verified with a cold terminate +
+relaunch of the installed client, which rendered the catalogue cleanly with
+no native errors in the device log. Reanimated 4 and Gesture Handler 3 (the
+carousel's gesture, the wishlist's swipe-to-remove) work the same way in a
+development build as they would in Expo Go — the development-build
+requirement here is specifically about MMKV/Nitro Modules, not those.
+
+If you see a `NitroModules` "Turbo/Native-Module could not be found" error
+immediately after the very first `expo run:ios`/`run:android`, reload the JS
+bundle explicitly (press `r` in the terminal running `expo start`, or
+shake/Reload from the in-app dev menu) before assuming something's broken —
+in testing this surfaced once as a stale error screen left over from before
+the native build had finished linking MMKV, not a real failure; a clean JS
+reload resolved it with no native changes needed.
 
 Requires Node ≥22.13.0 (declared in [`package.json`](package.json)'s
 `engines` field — several dependencies require it and will warn loudly on an
@@ -37,7 +55,7 @@ older Node otherwise).
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
-npx jest           # 41 tests
+npx jest           # 45 tests
 ```
 
 All three also run in CI on every push/PR — see
@@ -90,9 +108,13 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
   product-list query is already cached (checking every cached category
   filter, not just the unfiltered list), so the detail screen renders
   instantly when arriving from the catalogue.
-- **A 404 never retries** — same hook, `retry: (_failureCount, error) =>
-  !(error instanceof NotFoundError)`. A missing product is a fact, not a
-  transient failure.
+- **A 404 never retries; other failures retry twice, then stop** — same
+  hook, `retry: (failureCount, error) => !(error instanceof NotFoundError) &&
+  failureCount < 2`. A missing product is a fact, not a transient failure, so
+  it never retries; a transient error (the "something went wrong" screens)
+  gets a couple of attempts before settling into a visible error state with a
+  working "Try again" button, rather than retrying with growing backoff
+  forever.
 - **Zustand only ever stores ids** —
   [`src/store/wishlist.ts`](src/store/wishlist.ts)'s `partialize` enforces
   this at the persistence boundary too (tested directly against what lands
