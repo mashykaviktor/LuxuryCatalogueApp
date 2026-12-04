@@ -119,8 +119,10 @@ extra config).
   `main`. Still in draft; do not mark ready for review or merge without
   explicit approval.
 - **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
-- **Remote CI on PR #2's current HEAD: <CI_STATUS>** (`gh pr checks 2`),
-  confirmed fresh via `gh pr view 2 --json statusCheckRollup`, not assumed.
+- **Remote CI on PR #2's current HEAD (`ac824d0`): green** (`gh pr checks 2`
+  → `test: pass`), confirmed fresh via `gh pr view 2 --json
+  headRefOid,statusCheckRollup` (`headRefOid` matched the pushed commit,
+  `conclusion: SUCCESS`), not assumed.
 - **Local quality gates, re-run fresh at the end of this session:**
   `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **17 suites,
   102/102 passing** (91 from before this session + 11 new from the
