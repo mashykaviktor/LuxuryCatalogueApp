@@ -105,18 +105,22 @@ export default function Catalogue() {
           </View>
         </ScrollView>
       ) : isError ? (
-        <ScrollView>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           {header}
-          <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+          <View flex={1} alignItems="center" justifyContent="center">
+            <ErrorState message="Something went wrong." onRetry={() => refetch()} />
+          </View>
         </ScrollView>
       ) : data.length === 0 ? (
-        <ScrollView>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           {header}
-          <EmptyState
-            message="Nothing here yet"
-            actionLabel="Show all"
-            onAction={() => setCategory(undefined)}
-          />
+          <View flex={1} alignItems="center" justifyContent="center">
+            <EmptyState
+              message="Nothing here yet"
+              actionLabel="Show all"
+              onAction={() => setCategory(undefined)}
+            />
+          </View>
         </ScrollView>
       ) : (
         <FlatList
