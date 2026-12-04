@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { createCatalogueApi } from './client';
+import { createCatalogueApi, type CatalogueApi } from './client';
 import { fixtures } from './fixtures';
 import { ApiProvider, productKeys, useProduct, useProducts } from './queries';
 
@@ -71,5 +71,36 @@ test('useProduct still seeds placeholderData from a cached list', async () => {
   expect(result.current.data?.id).toBe(target.id);
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  await unmount();
+});
+
+test('useProduct retries a persistent transient error a bounded number of times, then surfaces an error', async () => {
+  // retryDelay: 0 keeps this deterministic and fast instead of waiting out
+  // TanStack Query's default exponential backoff (1s, 2s, ...).
+  const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retryDelay: 0 } } });
+  let calls = 0;
+  const api: CatalogueApi = {
+    getProducts: () => Promise.resolve(fixtures),
+    getProduct: () => {
+      calls += 1;
+      return Promise.reject(new Error('network error'));
+    },
+  };
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider api={api}>{children}</ApiProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  const { result, unmount } = await renderHook(() => useProduct(fixtures[0]!.id), { wrapper: Wrapper });
+
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  // One initial attempt plus two retries (failureCount < 2) — never an
+  // unbounded, ever-growing retry loop for a non-404 error.
+  expect(calls).toBe(3);
+
   await unmount();
 });

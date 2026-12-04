@@ -65,7 +65,10 @@ export function useProduct(id: string) {
       return undefined;
     },
     // Per the brief: a 404 is a fact about the product, not a transient
-    // failure — retrying it would just repeat the same NotFoundError.
-    retry: (_failureCount, error) => !(error instanceof NotFoundError),
+    // failure — retrying it would just repeat the same NotFoundError. Other
+    // errors get a small, bounded number of retries rather than retrying
+    // forever — a persistent failure should reach isError (with a visible
+    // retry button) instead of looping with exponential backoff indefinitely.
+    retry: (failureCount, error) => !(error instanceof NotFoundError) && failureCount < 2,
   });
 }
