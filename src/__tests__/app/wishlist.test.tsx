@@ -145,6 +145,22 @@ test('a failed background refetch keeps showing already-cached wishlist items, n
   expect(screen.queryByText('Something went wrong.')).not.toBeOnTheScreen();
 });
 
+test('renders a bundled local image, not a remote URI, for a populated wishlist row', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen());
+
+  // See product/[id].test.tsx for why this checks for the absence of a
+  // `uri` field rather than a specific type — proves wiring, not that an
+  // image actually decodes on a device.
+  expect(screen.getByTestId('wishlist-row-image').props.source).not.toEqual(
+    expect.objectContaining({ uri: expect.any(String) }),
+  );
+
+  await unmount();
+});
+
 test('removing an item updates both the list and the store', async () => {
   useWishlistStore.setState({ ids: [fixtures[0]!.id] });
   const { unmount } = await renderWishlist();

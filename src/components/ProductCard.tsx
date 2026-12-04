@@ -6,6 +6,7 @@ import { Pressable } from 'react-native';
 
 import { formatPrice } from '@/lib/money';
 import type { Product } from '@/api/schema';
+import { resolveProductImages } from '@/assets/productImages';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 import { Badge } from '@/ui/Badge';
 
@@ -40,7 +41,8 @@ export function ProductCard({ product }: { product: Product }) {
           <View flex={1} opacity={pressed ? 0.8 : 1}>
             <View aspectRatio={4 / 5} borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
               <Image
-                source={{ uri: product.images[0] }}
+                testID="product-card-image"
+                source={resolveProductImages(product)[0]}
                 style={{ flex: 1 }}
                 contentFit="cover"
                 accessible={false}

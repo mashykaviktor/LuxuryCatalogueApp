@@ -33,7 +33,14 @@ export default function RootLayout() {
         <TamaguiProvider config={config} defaultTheme={colorScheme === 'dark' ? 'dark' : 'light'}>
           <PersistQueryClientProvider
             client={queryClient}
-            persistOptions={{ persister: queryPersister }}
+            // Bumped when product data's shape changes incompatibly with what
+            // may already be on disk — here, images went from remote Picsum
+            // URLs to local asset angle keys. persistQueryClientRestore
+            // discards the whole persisted cache on a buster mismatch
+            // (verified in the installed @tanstack/query-persist-client-core
+            // source), so this is the smallest fix: no custom migration code,
+            // just a fresh fetch of the new fixtures on first load.
+            persistOptions={{ persister: queryPersister, buster: 'photography-v1' }}
           >
             <ApiProvider>
               <Stack screenOptions={{ headerShown: false }} />

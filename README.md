@@ -242,3 +242,8 @@ decision in it, reviewed every diff before it was committed, and ran the
 test suite (and a senior-engineer-style review pass against the repo) before
 writing this README. No fake metrics, no claim here that the linked code
 doesn't back up directly.
+
+All nine products and their brands are fictional, and their product
+photography (`assets/products/`) is AI-generated — not real brand or stock
+photography — matching the manifest and generation prompts in
+`docs/PRODUCT_PHOTOGRAPHY.md`.

@@ -1,12 +1,5 @@
 import type { Product } from './schema';
 
-function images(seed: string, count: number): string[] {
-  return Array.from(
-    { length: count },
-    (_, i) => `https://picsum.photos/seed/${seed}-${i}/800/1000`,
-  );
-}
-
 export const fixtures: Product[] = [
   {
     id: 'maison-arlo-structured-shoulder-bag',
@@ -14,7 +7,7 @@ export const fixtures: Product[] = [
     name: 'Structured Shoulder Bag',
     category: 'bags',
     priceMinor: 189000,
-    images: images('maison-arlo-shoulder', 3),
+    images: ['front', 'side', 'detail'],
     stock: 4,
     membersOnly: false,
     description: 'Box-calf leather, hand-finished edges, brushed gold hardware.',
@@ -25,7 +18,7 @@ export const fixtures: Product[] = [
     name: 'Mini Crossbody',
     category: 'bags',
     priceMinor: 95000,
-    images: images('vellum-crossbody', 2),
+    images: ['front', 'detail'],
     stock: 2,
     membersOnly: true,
     description: 'Grained leather in a compact silhouette, adjustable strap.',
@@ -36,7 +29,7 @@ export const fixtures: Product[] = [
     name: 'Soft Tote',
     category: 'bags',
     priceMinor: 128000,
-    images: images('arnaud-tote', 2),
+    images: ['front', 'detail'],
     stock: 0,
     membersOnly: false,
     description: 'Unstructured nappa leather tote with a raw-edge finish.',
@@ -47,7 +40,7 @@ export const fixtures: Product[] = [
     name: 'Leather Loafer',
     category: 'shoes',
     priceMinor: 68000,
-    images: images('luca-loafer', 3),
+    images: ['front', 'side', 'detail'],
     stock: 6,
     membersOnly: false,
     description: 'Hand-stitched apron toe, leather sole, made in a small atelier run.',
@@ -58,7 +51,7 @@ export const fixtures: Product[] = [
     name: 'Suede Ankle Boot',
     category: 'shoes',
     priceMinor: 89000,
-    images: images('orsini-boot', 2),
+    images: ['front', 'detail'],
     stock: 1,
     membersOnly: true,
     description: 'Brushed suede, block heel, interior zip.',
@@ -69,7 +62,7 @@ export const fixtures: Product[] = [
     name: 'Classic Derby',
     category: 'shoes',
     priceMinor: 72000,
-    images: images('belmore-derby', 2),
+    images: ['front', 'detail'],
     stock: 3,
     membersOnly: false,
     description: 'Goodyear-welted calfskin derby in a near-black espresso.',
@@ -80,7 +73,7 @@ export const fixtures: Product[] = [
     name: 'Automatic Field Watch 38mm',
     category: 'watches',
     priceMinor: 420000,
-    images: images('hartwell-field-watch', 3),
+    images: ['front', 'side', 'detail'],
     stock: 2,
     membersOnly: true,
     description: 'In-house automatic movement, sapphire crystal, 100m water resistance.',
@@ -91,7 +84,7 @@ export const fixtures: Product[] = [
     name: 'Chronograph Steel',
     category: 'watches',
     priceMinor: 580000,
-    images: images('selkirk-chrono', 2),
+    images: ['front', 'detail'],
     stock: 5,
     membersOnly: false,
     description: 'Brushed steel case, tachymeter bezel, integrated bracelet.',
@@ -102,7 +95,7 @@ export const fixtures: Product[] = [
     name: 'Moonphase Dress Watch',
     category: 'watches',
     priceMinor: 695000,
-    images: images('orrery-moonphase', 2),
+    images: ['front', 'detail'],
     stock: 0,
     membersOnly: true,
     description: 'Hand-wound moonphase complication, 36mm case, alligator strap.',

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProduct } from '@/api/queries';
 import { NotFoundError } from '@/api/client';
+import { resolveProductImages } from '@/assets/productImages';
 import { ErrorState } from '@/components/ErrorState';
 import { ImageCarousel } from '@/components/ImageCarousel';
 import { formatPrice } from '@/lib/money';
@@ -131,7 +132,7 @@ export default function ProductDetail() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
         <View margin="16" borderRadius="8" overflow="hidden" backgroundColor="backgroundMuted">
-          <ImageCarousel images={product.images} label={product.name} />
+          <ImageCarousel images={resolveProductImages(product)} label={product.name} />
         </View>
 
         <View paddingHorizontal="16" gap="4">

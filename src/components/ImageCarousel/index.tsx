@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { View, type ImageRequireSource, type LayoutChangeEvent } from 'react-native';
 
 import { config } from '@/theme/tamagui.config';
 
@@ -44,7 +44,13 @@ function Dot({
   );
 }
 
-export function ImageCarousel({ images, label }: { images: string[]; label: string }) {
+export function ImageCarousel({
+  images,
+  label,
+}: {
+  images: ImageRequireSource[];
+  label: string;
+}) {
   const [pageWidth, setPageWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -136,10 +142,18 @@ export function ImageCarousel({ images, label }: { images: string[]; label: stri
       <View style={{ overflow: 'hidden', aspectRatio: 4 / 5 }}>
         <GestureDetector gesture={pan}>
           <Animated.View style={[{ flexDirection: 'row' }, trackStyle]}>
-            {images.map((uri) => (
+            {/* Keyed by index, not the source itself: product.images (and so
+                this list) is fixed for the carousel's whole mounted
+                lifetime — a different product fully remounts the screen,
+                it never reorders in place — and require()'d sources aren't
+                reliably unique primitives anyway (plain numbers in a real
+                Metro bundle, but jest-expo's own asset-mock object under
+                test, which React can't key on directly). */}
+            {images.map((source, index) => (
               <Image
-                key={uri}
-                source={{ uri }}
+                key={index}
+                testID="carousel-image"
+                source={source}
                 style={{ width: pageWidth, aspectRatio: 4 / 5 }}
                 contentFit="cover"
                 accessible={false}
@@ -151,8 +165,8 @@ export function ImageCarousel({ images, label }: { images: string[]; label: stri
 
       {images.length > 1 ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
-          {images.map((uri, index) => (
-            <Dot key={uri} index={index} translateX={translateX} pageWidth={pageWidthSV} />
+          {images.map((_source, index) => (
+            <Dot key={index} index={index} translateX={translateX} pageWidth={pageWidthSV} />
           ))}
         </View>
       ) : null}

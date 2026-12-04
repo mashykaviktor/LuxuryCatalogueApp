@@ -131,6 +131,24 @@ test('a failed background refetch keeps showing the already-loaded product, not 
   expect(screen.queryByText('This piece is no longer available')).not.toBeOnTheScreen();
 });
 
+test("the carousel renders one local image per the product's declared angles, in order", async () => {
+  mockId = fixtures[0]!.id;
+  await renderProductDetail({ seedListCache: true });
+
+  await waitFor(() => expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen());
+
+  const carouselImages = screen.getAllByTestId('carousel-image');
+  expect(carouselImages).toHaveLength(fixtures[0]!.images.length);
+  for (const image of carouselImages) {
+    // A require()'d local asset is a number in a real Metro bundle, or
+    // jest-expo's own asset-mock object under test — neither carries a
+    // `uri` field, which a Picsum/remote source always would. This proves
+    // wiring, not that an image actually decodes on a device — see the
+    // native screenshot verification for that.
+    expect(image.props.source).not.toEqual(expect.objectContaining({ uri: expect.any(String) }));
+  }
+});
+
 test('an unknown id shows the 404 copy with no retry button, but a back button', async () => {
   mockId = 'does-not-exist';
   const { unmount } = await renderProductDetail({ seedListCache: false });

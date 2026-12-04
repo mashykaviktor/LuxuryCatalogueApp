@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProducts } from '@/api/queries';
 import type { Product } from '@/api/schema';
+import { resolveProductImages } from '@/assets/productImages';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { formatPrice } from '@/lib/money';
@@ -70,7 +71,13 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
     >
       <View flexDirection="row" alignItems="center" gap="12" paddingVertical="8" backgroundColor="background">
         <View width="48" height="48" borderRadius="4" overflow="hidden" backgroundColor="backgroundMuted">
-          <Image source={{ uri: product.images[0] }} style={{ flex: 1 }} contentFit="cover" accessible={false} />
+          <Image
+            testID="wishlist-row-image"
+            source={resolveProductImages(product)[0]}
+            style={{ flex: 1 }}
+            contentFit="cover"
+            accessible={false}
+          />
         </View>
         <View flex={1} gap="4">
           <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">

@@ -94,3 +94,20 @@ test('tapping the card navigates to the product, leaving the wishlist state unto
   expect(router.push).toHaveBeenCalledWith(`/product/${product.id}`);
   expect(useWishlistStore.getState().ids).toEqual([]);
 });
+
+test('renders a bundled local image, not a remote URI, for every product', async () => {
+  // A require()'d local asset is a number in a real Metro bundle, or
+  // jest-expo's own asset-mock object under test — neither carries a `uri`
+  // field, which a Picsum/remote source always would. This proves the
+  // component is wired to the local registry, not that an image actually
+  // decodes on a device — see the native screenshot verification for that.
+  for (const product of fixtures) {
+    const { unmount } = await render(<ProductCard product={product} />, { wrapper: Wrapper });
+
+    expect(screen.getByTestId('product-card-image').props.source).not.toEqual(
+      expect.objectContaining({ uri: expect.any(String) }),
+    );
+
+    await unmount();
+  }
+});
