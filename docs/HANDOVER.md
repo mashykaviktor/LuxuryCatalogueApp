@@ -104,25 +104,34 @@ clauses on native, not `pressStyle`/`hoverStyle`), and Reanimated 4's
 `withSpring` already respects the system reduced-motion setting without any
 extra config).
 
-## 4. Git / PR status (updated 2026-12-04, Phase D session — re-verified fresh)
+## 4. Git / PR status (updated 2026-12-04, post-review corrective pass)
 
 - **Branch:** `feat/luxury-refinement`, created from `main` after PR #1
   merged. Clean working tree.
-- **HEAD:** `6fb3179` — "fix: vertically center the wishlist's error and
-  empty states (D8)".
+- **HEAD:** `f552314` — "fix: make the product card's wishlist toggle a
+  sibling, not a nested Pressable".
 - **Pushed.** `origin/feat/luxury-refinement` exists. **PR #2 is open as a
   draft**: https://github.com/mashykaviktor/LuxuryCatalogueApp/pull/2 —
   "Refine luxury UX, design system and application reliability", targeting
   `main`. Still in draft; do not mark ready for review or merge without
   explicit approval.
 - **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
-- **Remote CI on PR #2's current HEAD (`6fb3179`): green** (`gh pr checks 2`
+- **Remote CI on PR #2's current HEAD (`f552314`): green** (`gh pr checks 2`
   → `test: pass`), confirmed fresh this session, not assumed.
 - **Local quality gates, re-run fresh at the end of this session:**
   `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **15 suites,
-  83/83 passing** (82 carried over from Stage B/C + 1 new regression test
-  for the chip-wrap fix, §7a below). Re-run these yourself before trusting
-  them further into a new session.
+  91/91 passing** (83 after D1/D6–D9 + 8 new from the corrective pass in
+  §7b: 1 catalogue refetch-error test, 1 wishlist refetch-error test, 1
+  product-detail refetch-error test, 2 navigateBack unit tests, 3 ProductCard
+  sibling-control tests, minus none removed — see §7b for the exact
+  breakdown). Re-run these yourself before trusting them further into a new
+  session.
+- An independent engineering review of commits `13dfca1`..`6fb3179` (the
+  D1/D6–D9 work) found four real issues, all now fixed on this branch —
+  see §7b. Nothing in that review required reopening D1/D6–D9's own design
+  decisions; all four were either a missed edge case (nested Pressable,
+  deep-link history, stale-error branching) or a request for visual
+  evidence that hadn't been provided yet.
 
 ## 5. Stage B — mobile correctness (complete)
 
@@ -377,6 +386,68 @@ the repo owner will perform them directly (see §9's approval boundaries:
 no touch-injection tooling or Accessibility-permission changes were made to
 work around this, per explicit instruction).
 
+## 7b. Post-review corrective pass (2026-12-04, same session)
+
+An independent engineering review of the published D1/D6–D9 commits
+(`13dfca1`..`6fb3179`) raised four issues. All four were real; none were
+pushback or re-litigation of D1/D6–D9's actual design. Fixed in commit
+order, each with regression tests, pushed to PR #2, CI re-confirmed green
+after each push:
+
+1. **`a47a41b`** — a failed *background* refetch (pull-to-refresh,
+   refetch-on-focus, etc.) was blanking an already-loaded, perfectly usable
+   screen with a full-page "Something went wrong.", because all three
+   screens branched on the coarse `isError` flag. Confirmed in the
+   installed TanStack Query v5 source (`query.ts`'s `error` reducer case):
+   `data` is kept on a failed fetch, only `status`/`isError` flip. The
+   library already models the distinction the review asked for —
+   `isLoadingError` (true only when there's genuinely no usable data) vs
+   `isRefetchError` (data kept) — so the fix was switching the blocking-error
+   condition to `isLoadingError` in all three screens, not inventing new
+   state. Product detail's 404 check deliberately stayed on `isError`: a
+   `NotFoundError` is a definitive fact about the product (per the existing
+   retry policy), so it should win even over stale cached data, unlike a
+   generic transient error. Three new tests (one per screen) seed a query's
+   cache with real prior-success data, then give the screen an
+   always-failing api, asserting the already-visible data survives and no
+   blocking error appears.
+2. **`7d3bfb7`** — `router.back()` is a silent no-op with no push history to
+   act on, reachable whenever product detail or wishlist is opened via a
+   deep link rather than in-app navigation (exactly how this session's own
+   on-device verification reaches them, via `simctl openurl`). Both
+   screens' back buttons now check `router.canGoBack()` first, falling back
+   to `router.replace('/')`. Factored into `src/lib/navigation.ts`
+   (`navigateBack`) rather than duplicated in both screens, with its own
+   unit tests (mocking `expo-router`'s `router`) covering both paths.
+3. **`f552314`** — the product card's wishlist heart was a `Pressable`
+   nested inside the card's navigation `Pressable`, relying on
+   `event.stopPropagation()` — exactly the nested-interactive-control
+   pattern Phase B's accessibility pass was meant to avoid. Restructured as
+   two sibling `Pressable`s under a plain wrapping `View`; the heart keeps
+   its exact visual position (same `top`/`right` offset, now anchored to
+   the outer wrapper instead of the image container — equivalent, since the
+   image already spanned the card's full top edge) and wins touch
+   hit-testing there by ordinary paint-order stacking, no
+   `stopPropagation()` needed since there's no shared `Pressable` ancestor
+   left to suppress. The wishlist accessibility label changed from a bare
+   "Wishlist" (identical on every card in the grid) to
+   `"Add/Remove {name} to/from wishlist"`. Four new tests cover: label
+   correctness, the two controls being distinct elements, a heart tap not
+   calling `router.push`, and a card tap not touching wishlist state.
+4. **Visual evidence** — seven simulator screenshots were captured and
+   saved locally (not committed to the repo) for the reviewer's own
+   independent judgment of the Quiet Luxury / Editorial Minimalism
+   direction: catalogue (light/dark), product detail (light/dark), wishlist
+   empty (light/dark), and the catalogue at the largest accessibility text
+   size on the narrow iPhone SE simulator. One capture
+   (wishlist-empty-dark) needed a retake — the first attempt landed on a
+   stale mid-transition frame with a background color that matched no
+   theme token, before the color-scheme change had fully propagated to the
+   running app; terminating and relaunching Expo Go produced the correct
+   near-black `ink` background. No new automation tooling or macOS
+   Accessibility permission changes were used to capture these — same
+   `xcrun simctl`/deep-link/screenshot approach as before.
+
 ### Phase E — Testing
 Extend, don't replace, existing coverage: design-system variant/a11y-state
 tests once C2 exists (it does now — see §6 for what's already covered;
@@ -439,13 +510,14 @@ Carried over unchanged:
   None changed in Stage B/C.
 - Don't push or merge without the repo owner's explicit approval at that
   specific checkpoint — an earlier approval doesn't carry forward to a
-  later, different action. `feat/luxury-refinement` is currently local-only;
-  pushing it and opening PR #2 both need separate explicit go-aheads.
+  later, different action. Pushing and opening PR #2 were both explicitly
+  approved and done (§4); merging it was not, and still isn't.
 
 ## 10. Prioritised next steps
 
-1. **Done this session:** D1/D6–D9 implemented (§7a), PR #2 opened as a
-   draft and pushed, CI green.
+1. **Done this session:** D1/D6–D9 implemented (§7a); an independent review
+   of those commits found four real issues, all fixed with regression tests
+   (§7b); PR #2 opened as a draft, pushed, CI green on both rounds.
 2. Check in on D2/D3's blocker (`assets/products/` existence) — still
    blocked as of this session; the owner is generating the 21 WebP assets
    separately. Don't start wiring them in until they land.
@@ -453,9 +525,13 @@ Carried over unchanged:
    checklist by hand (the repo owner has said they'll do this personally —
    `Button` danger tone, both gestures, the populated wishlist row, the
    generic product-detail error view), plus any new logic Phase D's own
-   changes need tests for (the chip-wrap regression test already landed in
-   §7a's `13dfca1`).
+   changes need tests for (already done for the issues in §7a/§7b as they
+   were found — e.g. the chip-wrap test in `13dfca1`, the refetch-error
+   tests in `a47a41b`).
 4. Phase F: recapture screenshots and record the demo video once D2/D3 land
-   and the Phase E manual checklist is actually done, not before.
+   and the Phase E manual checklist is actually done, not before. The seven
+   screenshots from §7b's visual-evidence request are for independent
+   review of this session's work, not final portfolio screenshots — they
+   were saved outside the repo, not committed.
 5. Do not mark PR #2 ready for review, merge it, or start Phase E without
    the repo owner's explicit go-ahead at that specific checkpoint.
