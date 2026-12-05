@@ -1802,3 +1802,118 @@ was required or performed.
 Android was not reopened this round, per the owner's explicit instruction —
 §7l's documented Metro-bridge stall stands as-is. PR #2 remains open, draft,
 not merged.
+
+## 7n. Phase E.10 — final motion refinement and test quality correction
+(2026-12-05, JS-only, complete)
+
+### 1. Final approved timing
+
+After reviewing the §7m 2000ms choreography on-device, the owner set the
+final values: `DECORATION_MS = 700`, `BRAND_HOLD_MS = 800`, `EXIT_MS = 500`
+(total unchanged at 2000ms, redistributed). Same mechanism as §7m — pure
+Reanimated `withDelay`/`withTiming` sequencing, no JS timers, no native
+change. The 800ms hold remains documented in-code as an intentional brand
+decision, not a loading wait.
+
+### 2. Test quality correction — a real defect, found and fixed
+
+Independent review correctly identified that four `StartupBrand.test.tsx`
+dismissal assertions queried `queryByTestId`/`queryByText` **without**
+`includeHiddenElements: true`. Since the overlay is deliberately
+accessibility-hidden *while still mounted*, those queries returned `null`
+regardless of whether the component had actually unmounted — they proved
+nothing. Added `includeHiddenElements: true` to all four.
+
+**This surfaced three real, separate problems, each run down to a verified
+root cause before any further change was made** (per the instruction to
+report before touching production code):
+
+1. **`waitFor`'s default 1000ms timeout vs. a 2000ms real animation.**
+   A diagnostic test with `waitFor(..., { timeout: 10000 })` confirmed
+   `StartupBrand` unmounts correctly, in **2042ms** — matching the
+   700+800+500 total almost exactly. **No production defect** — `finish()`
+   and the module-level guard both behave correctly; the test's own wait
+   budget was simply shorter than the real sequence it now had to
+   genuinely observe.
+2. **A real timer leaking across test boundaries.** One test fired
+   `handleReady` (starting a real ~2s animation) and ended immediately
+   without waiting for or unmounting it, so its completion callback fired
+   during a *later, unrelated* test — causing `act()`/"overlapping act()
+   calls" warnings and spurious failures elsewhere in the file. Fixed, per
+   the explicit instruction to avoid brittle real-time assertions, by
+   mocking `withTiming`/`withDelay` in this test file to resolve
+   synchronously (the callback fires immediately; `withDelay` is a no-op) —
+   these tests verify `StartupBrand`'s *logic*, not real animation timing,
+   so nothing is lost and the whole suite now runs in ~4s instead of
+   needing multiple real multi-second waits.
+3. **A genuine test-authoring bug, found after fix #2 didn't fully resolve
+   the symptom.** The "second mount" test called `first.unmount()`
+   **without `await`** — `@testing-library/react-native`'s `unmount()` is
+   `async` and wraps its own `act()` call; not awaiting it left that `act()`
+   scope open, corrupting React's (module-global, not per-test) act()
+   tracking for every test that ran afterward in the file. This was
+   confirmed by isolating: running the suspect test alone passed, running
+   every *other* test without it passed, running the full file failed —
+   conclusively implicating that one test. Fixed with `await first.unmount()`.
+
+None of this was a `StartupBrand.tsx` production defect — confirmed
+explicitly before any production code (beyond the approved timing values)
+was touched.
+
+The "second mount" test also now properly unmounts the first instance
+before rendering the second, per the review's request — previously it left
+two independent trees mounted side by side rather than genuinely simulating
+a remount.
+
+### 3. Verification
+
+- **iOS** (existing dev-client, iPhone 16 Simulator, iOS 18.2, light and
+  dark): cold-launch screenshot bursts confirmed a clean wordmark-only
+  frame early, and the fully-rendered catalogue (photography, pricing,
+  wishlist count, correct theme) at the end, with no visible glitch or
+  flash, in both appearances. The exact mid-hold frame (wordmark + divider
+  + subtitle together) was **not** re-captured at this round's specific
+  700/800/500 values — the capture cadence landed before and after that
+  window, not inside it, this time. This is not claimed as directly
+  re-observed; it rests on (a) the identical JSX/animated-style code path
+  having been directly screenshot-confirmed showing the complete
+  composition mid-hold at the §7m 550/500/450 timing, and (b) this round's
+  confirmed clean start→end transition in both themes. A follow-up capture
+  at a finer interval would be needed to re-confirm the exact mid-hold
+  frame at these specific new values if that distinction matters.
+- `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **22 suites,
+  138/138 passing**, `npm run arch` → **0 violations**.
+- iOS Maestro: **5/5 pass** (`01-catalogue-filter`, `02-product-detail-carousel`,
+  `03-wishlist-journey`, `04-wishlist-persistence`,
+  `05-wishlist-swipe-independence`), unchanged.
+- Android was not reopened this round, per explicit instruction.
+
+### 4. Documented limitations (carried forward, stated precisely)
+
+- iOS native wordmark-image visibility (the pre-JS native layer) remains
+  **unconfirmed** — the §7l finding stands; not re-investigated this round.
+- Android's full startup transition (past the native splash) remains
+  **unverified** — the §7l Metro-bridge stall stands; not re-attempted.
+- Native reduced-motion behavior and deep-link startup were **not
+  explicitly re-verified on-device this session** — reduced motion is
+  covered by an automated test (`StartupBrand.test.tsx`) but not by a
+  native accessibility-setting-enabled device run; deep-link startup was
+  not exercised this round (no route/provider changes were made that would
+  affect it, but that is an inference, not an observation).
+- Interrupted-animation and pre-completion-remount edge cases (e.g.
+  backgrounding the app mid-decoration, or a remount while the exit fade is
+  still in flight) remain **unverified** on a real device — covered only to
+  the extent the mocked-timing unit tests exercise the equivalent logical
+  paths.
+
+### Files changed this round
+
+`src/components/StartupBrand.tsx` (three timing constants only — no logic
+change); `src/components/StartupBrand.test.tsx` (the three fixes above);
+this file. No `app.json`, dependency, or native changes.
+
+### Scope notes
+
+PR #2 remains open, draft, not merged. No new dependencies, features, or
+screen redesigns introduced. Session closure / Feature Freeze follows this
+entry.

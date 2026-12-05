@@ -20,6 +20,20 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   ...jest.requireActual('react-native-reanimated'),
   useReducedMotion: () => mockUseReducedMotion(),
+  // Resolves immediately rather than over the real decorative duration.
+  // These tests verify StartupBrand's *logic* (hideAsync fires, dismissal
+  // eventually happens, reduced motion skips it) — coupling them to several
+  // real multi-hundred-ms-to-low-seconds waits per test would make the
+  // whole suite slow and, worse, leaves a real pending timer that can
+  // outlive its own test and fire mid a later, unrelated one. `withDelay`
+  // is a no-op here precisely so `withTiming`'s own synchronous callback
+  // (and the `scheduleOnRN` microtask it queues) is the only thing
+  // dismissal timing depends on in tests.
+  withTiming: (toValue: number, _config: unknown, callback?: (finished: boolean) => void) => {
+    callback?.(true);
+    return toValue;
+  },
+  withDelay: (_delayMs: number, animation: number) => animation,
 }));
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -56,21 +70,37 @@ test('renders the wordmark on first mount and calls hideAsync once its own layou
   fireReadyLayout();
 
   expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+
+  // Lets the dismissal this just triggered actually settle (now near-
+  // instant under the mocked timing above) before the test ends, so it
+  // doesn't land outside any test's act() scope.
+  await waitFor(() =>
+    expect(screen.queryByTestId('startup-brand', { includeHiddenElements: true })).toBeNull(),
+  );
 });
 
 test('a second mount in the same process renders nothing — the presentation does not replay', async () => {
-  await render(<StartupBrand />, { wrapper: Wrapper });
+  const first = await render(<StartupBrand />, { wrapper: Wrapper });
   fireReadyLayout();
 
-  await waitFor(() => expect(screen.queryByTestId('startup-brand')).toBeNull());
+  // includeHiddenElements is required here — without it, this query would
+  // return null simply because the overlay is accessibility-hidden while
+  // still mounted, proving nothing about whether it actually unmounted.
+  await waitFor(() =>
+    expect(screen.queryByTestId('startup-brand', { includeHiddenElements: true })).toBeNull(),
+  );
 
-  // Deliberately not calling resetStartupBrandForTests() here — this render
-  // simulates a remount (e.g. of the root layout around it) within the same
-  // process, which the module-level guard (not a per-instance ref) must
-  // still catch.
+  // Explicitly unmount the first instance — this is what makes this a real
+  // remount scenario (the production guard is specifically meant to survive
+  // a remount of the component, or of the root layout around it), not just
+  // a second tree rendered alongside a first one RNTL never tore down.
+  await first.unmount();
+
+  // Deliberately not calling resetStartupBrandForTests() — the module-level
+  // guard, not a per-instance ref, is what must still catch this.
   await render(<StartupBrand />, { wrapper: Wrapper });
 
-  expect(screen.queryByText('MAISON')).toBeNull();
+  expect(screen.queryByText('MAISON', { includeHiddenElements: true })).toBeNull();
 });
 
 test('reduced motion skips the decorative transition and reveals the app immediately after readiness', async () => {
@@ -79,7 +109,9 @@ test('reduced motion skips the decorative transition and reveals the app immedia
   await render(<StartupBrand />, { wrapper: Wrapper });
   fireReadyLayout();
 
-  await waitFor(() => expect(screen.queryByTestId('startup-brand')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByTestId('startup-brand', { includeHiddenElements: true })).toBeNull(),
+  );
 });
 
 test('the overlay is excluded from the accessibility tree and never intercepts touches', async () => {
@@ -105,5 +137,7 @@ test('a rejected hideAsync does not throw or leave the overlay stuck', async () 
     fireReadyLayout();
   });
 
-  await waitFor(() => expect(screen.queryByTestId('startup-brand')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByTestId('startup-brand', { includeHiddenElements: true })).toBeNull(),
+  );
 });

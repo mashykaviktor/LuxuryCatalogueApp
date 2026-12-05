@@ -30,9 +30,9 @@ const DIVIDER_WIDTH = '32';
 // Android splash-screen guidance reviewed), not a technical loading
 // requirement — BRAND_HOLD_MS holds the completed composition on screen
 // before it exits, once decoration has finished revealing.
-const DECORATION_MS = 550;
-const BRAND_HOLD_MS = 500;
-const EXIT_MS = 450;
+const DECORATION_MS = 700;
+const BRAND_HOLD_MS = 800;
+const EXIT_MS = 500;
 
 /**
  * Brand overlay shown once per cold start, over the already-mounted app.
