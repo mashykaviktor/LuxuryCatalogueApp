@@ -40,11 +40,10 @@ As of this handover: **Stage A is merged** (PR #1, into `main`). **Stage B
 (mobile correctness) and Stage C (Tamagui design-system ownership) are
 complete**, **Stage D's D1/D6–D9 (execution polish) are complete** (§7a),
 **with a post-review corrective pass also complete and approved** (§7b),
-and **D2/D3 (photography integration) are now also complete** (§7d) — all
-on branch `feat/luxury-refinement`, pushed, with **PR #2 open as a draft**
-against `main`. **A separate, approved final visual refinement pass is
-planned for the next session** (not yet started — see §7c/§7d). See
-§5–§7d for everything needed to resume.
+**D2/D3 (photography integration) are complete** (§7d), **and the
+Phase D final targeted visual refinement pass is now also complete**
+(§7e) — all on branch `feat/luxury-refinement`, pushed, with **PR #2 open
+as a draft** against `main`. See §5–§7e for everything needed to resume.
 
 ## 2. Current implementation and architecture
 
@@ -109,30 +108,27 @@ extra config).
 
 - **Branch:** `feat/luxury-refinement`, created from `main` after PR #1
   merged. Clean working tree (`git status` → nothing to commit, re-verified
-  fresh at the start of this update).
-- **HEAD:** `3e60605` — this handover-checkpoint commit, immediately after
-  `3ece809` ("feat: integrate curated luxury product photography" — D2/D3,
-  see §7d).
+  fresh at the end of the Phase D final visual refinement session).
+- **HEAD:** `ccac866` — the last of five commits from the Phase D final
+  targeted visual refinement pass (§7e), immediately after the photography
+  integration checkpoint (§7d).
 - **Pushed.** `origin/feat/luxury-refinement` exists. **PR #2 is open as a
   draft**: https://github.com/mashykaviktor/LuxuryCatalogueApp/pull/2 —
   "Refine luxury UX, design system and application reliability", targeting
   `main`. Still in draft; do not mark ready for review or merge without
   explicit approval.
 - **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
-- **Remote CI on PR #2's current HEAD (`ac824d0`): green** (`gh pr checks 2`
-  → `test: pass`), confirmed fresh via `gh pr view 2 --json
-  headRefOid,statusCheckRollup` (`headRefOid` matched the pushed commit,
-  `conclusion: SUCCESS`), not assumed.
+- **Remote CI on PR #2's current HEAD (`ccac866`): green**, confirmed via
+  `gh run list --branch feat/luxury-refinement` keyed to that exact commit
+  SHA, not assumed.
 - **Local quality gates, re-run fresh at the end of this session:**
-  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **17 suites,
-  102/102 passing** (91 from before this session + 11 new from the
-  photography integration (§7d): 6 asset-registry tests
-  (`src/assets/productImages.test.ts`), 2 cache-buster-discard tests
-  (`src/api/persister.test.ts`), 1 each in `ProductCard.test.tsx`,
-  `product/[id].test.tsx` and `wishlist.test.tsx` asserting a local, not
-  remote, image source — none removed, the 2 `ImageCarousel` tests kept
-  their count but swapped Picsum fixture strings for plain numbers). Re-run
-  these yourself before trusting them further into a new session.
+  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **19 suites,
+  107/107 passing** (102 from the photography-integration checkpoint + 5
+  new from the Phase D final visual refinement pass (§7e): 2 in
+  `HeartGlyph.test.tsx`, 2 in `WishlistEmptyState.test.tsx`, 1 new
+  assertion in `index.test.tsx` for the catalogue header row's `flexWrap`
+  at large Dynamic Type). Re-run these yourself before trusting them
+  further into a new session.
 - **An independent engineering review of commits `13dfca1`..`6fb3179` (the
   D1/D6–D9 work) found four real issues; all four were fixed in the
   corrective pass (§7b: commits `a47a41b`, `7d3bfb7`, `f552314`,
@@ -669,28 +665,157 @@ Carried over unchanged:
   later, different action. Pushing and opening PR #2 were both explicitly
   approved and done (§4); merging it was not, and still isn't.
 
+## 7e. Phase D — final targeted visual refinement (2026-12-05, complete)
+
+The separate, already-approved final visual refinement pass referenced
+throughout §7c/§7d/§10 arrived this session and was implemented in full, on
+the same branch, in five commits (`f235e16`, `5776a69`, `95c88e8`,
+`b56054f`, `ccac866`), pushed, CI green on the final HEAD.
+
+**P0 — large Dynamic Type accessibility (both confirmed defects fixed):**
+- The catalogue header's `MAISON` wordmark broke mid-word ("MAISO"/"N") and
+  the wishlist control clipped past the right edge at AX5, both confirmed
+  in the prior session's screenshot. Fixed by shrinking the wordmark to the
+  same small-caps, letter-spaced treatment already used for brand names on
+  `ProductCard` (reads as a lockup, not a second heading — also directly
+  requested by the plan's own §6/wordmark-hierarchy item), adding a
+  narrowly-scoped `maxFontSizeMultiplier` to the wordmark and to icon
+  glyphs specifically (not body text), and making the header's top row
+  `flexWrap` instead of a rigid `space-between` so the wishlist control
+  drops to its own line rather than clipping when it doesn't fit.
+  Re-verified by hand on the same iPhone SE simulator/AX5 content-size
+  combination as the original defect — `docs/screenshots/
+  final-visual-refinement-2026-12-05/07-catalogue-ax5-se.png`: `MAISON`
+  intact on one line, wishlist control fully visible on its own line below.
+- Hartwell's product detail (the plan's stress case) also checked at AX5:
+  the back button, heart, and two-line-wrapped "ADD TO WISHLIST" CTA all
+  render with no overflow or clipping
+  (`08-hartwell-detail-ax5-se.png`) — only the initial viewport (image +
+  header + CTA) was captured, since no touch/scroll-injection tool is
+  available in this environment to scroll down to the price/badge row and
+  description at this size; a defensive `flexWrap` was added to both
+  `ProductCard`'s and product detail's price/badge row on inspection (not
+  itself a previously-confirmed defect) but its on-device rendering at AX5
+  is unverified — carried forward to Phase E.
+
+**P1 — iconography:** no vector-icon library (`@expo/vector-icons` or
+otherwise) is installed in this project (confirmed — not in `package.json`,
+not in `node_modules`, not a transitive dependency of `expo`), and per both
+the plan's own instruction and `AGENTS.md`/`CLAUDE.md`, one wasn't added
+without approval. Instead, `HeartGlyph` and `BackButton`
+(`src/ui/HeartGlyph.tsx`, `src/ui/BackButton.tsx`) unify the existing
+Unicode-glyph approach into one consistently-sized, theme-token-driven chip
+used identically everywhere a heart or chevron appears (previously
+`ProductCard`'s heart sat on a translucent dark scrim illegible over light
+photography, while product detail's was a bare glyph with no backing shape
+at all — the exact inconsistency flagged). Each is a fixed 28pt box; with
+each caller's existing 8pt `hitSlop` this clears the 44pt/48dp minimum
+touch target. Selected-state heart is `color`-token background with an
+`accent` (gold) glyph — gold-on-ink is 5.36:1 (light theme), gold-on-ivory
+is 3.15:1 (dark theme), both clearing the 3:1 non-text bar a decorative
+icon needs (not 4.5:1 — this isn't body text), reusing the same pairing
+already accepted for the Members badge glyph. **Trade-off to flag
+explicitly**: these are still Unicode-glyph icons, not true vector icons
+with configurable stroke weight — if "install `@expo/vector-icons`" is
+approved in a future session, `HeartGlyph`/`BackButton` are the only two
+places that would need updating.
+
+**P1 — carousel pagination:** dots separated from the photo (`marginTop`
+8→16) and the active dot now elongates into a capsule rather than relying
+on opacity alone — both are style interpolations off the same shared values
+already driving the track (`pageWidth`, `translateX`), not a new animation
+trigger, so gesture behavior, layout/width sync, and reduced-motion support
+are unchanged. Visually confirmed in `03-maison-arlo-detail-light.png` and
+`04-…-dark.png`.
+
+**P1 — wishlist empty state:** `WishlistEmptyState`
+(`src/components/WishlistEmptyState.tsx`) replaces the generic `EmptyState`
+on this one screen only (catalogue's empty-category state is untouched)
+with a serif heading, supporting copy ("Save the pieces you love."), and a
+decorative heart glyph explicitly hidden from the accessibility tree
+(`accessibilityElementsHidden` + `importantForAccessibility="no-hide-
+descendants"`, regression-tested). Confirmed on-device in both themes
+(`05-wishlist-empty-light.png`, `06-…-dark.png`) — required clearing a
+stale persisted wishlist (3 items left over from an earlier session's
+on-device check) by removing Expo Go's per-project `RCTAsyncLocalStorage`
+sandbox directory on disk, not by any in-app action.
+
+**Engineering constraints:** all previously-approved architectural
+decisions untouched (TanStack Query, Zustand, AsyncStorage persistence,
+Zod, injectable API, Expo Router, Tamagui semantic tokens). No new
+dependencies. No native config touched.
+
+**A real bug was found and fixed via native verification, not by
+`tsc`/`lint`/`jest`:** the catalogue header's wishlist icon row originally
+used `minHeight="28"` — a quoted token-string, but `28` isn't on the
+space/size token scale (`0/4/8/12/16/20/24/32/48`), so Tamagui silently
+snapped it to the nearest token (`24`) with a console warning rather than
+erroring, which would have quietly undersized the touch target below 44pt.
+Caught via the Metro log during the on-device AX5 check, fixed by using a
+raw number (`minHeight={28}`) instead, same as `HeartGlyph`/`BackButton`
+already did correctly for their own fixed-size boxes (`ccac866`).
+
+**Automated verification, re-run fresh after all five commits:** `npx tsc
+--noEmit` clean, `npx expo lint` clean, `npx jest` → **19 suites, 107/107
+passing** (102 from the photography-integration checkpoint + 5 new: 2 in
+`HeartGlyph.test.tsx`, 2 in `WishlistEmptyState.test.tsx`, 1 new assertion
+in `index.test.tsx` for the header row's `flexWrap`). None removed.
+**Remote CI on PR #2's final HEAD (`ccac866`): green**, confirmed via `gh
+run list` keyed to that exact commit SHA, not assumed from an earlier push.
+
+**Native verification** (iPhone 16 Plus for themed/empty-state screenshots,
+iPhone SE 3rd-gen at AX5 content size for the Dynamic Type stress case,
+Expo Go, fresh `npx expo start --clear`): all 8 screenshots listed above
+saved at `docs/screenshots/final-visual-refinement-2026-12-05/`
+(git-excluded via `.git/info/exclude`, same convention as §7b/§7c/§7d —
+won't exist on a fresh clone). One environment wrinkle worth recording: a
+stale native dev-client build (`com.victor-mashyka.LuxuryCatalogueApp`,
+from an earlier `expo run:ios`) was still installed on the iPhone 16 Plus
+simulator and intercepted the app's custom URL scheme, showing an "Open
+in…" disambiguation dialog instead of Expo Go on every deep link;
+uninstalling that stale build (a disposable local build artifact, not
+source) resolved it — a fresh session hitting the same dialog should check
+for this before assuming deep-linking is broken.
+
+**Not verified, same constraint as every prior session (no touch/scroll-
+injection tool available, none installed this session per the plan's own
+instruction):** the carousel's actual swipe gesture, the wishlist heart's
+tap-to-toggle, the populated wishlist row and its swipe-to-remove, a
+scrolled view of the catalogue at AX5, and Hartwell's price/badge/
+description content below the AX5 stress-case screenshot's initial
+viewport. All carried forward to Phase E unchanged in scope, plus two new
+items this session's own work surfaced: the price/badge row's `flexWrap`
+at AX5 (code-level fix, not on-device-confirmed), and the `HeartGlyph`/
+`BackButton` tap interaction itself (component tests cover the
+`Pressable`'s accessibility props and that `onPress` fires; no real touch
+was exercised on a simulator).
+
 ## 10. Prioritised next steps
 
 1. **Done across this session and the ones before it:** D1/D6–D9
    implemented (§7a); an independent review of those commits found four
    real issues, all fixed with regression tests (§7b); that corrective pass
    and the seven review screenshots were themselves reviewed and approved
-   (§7c); **D2/D3 photography integration is complete** (§7d), native-
-   verified, pushed; PR #2 open as a draft, CI green throughout.
-2. **Next, when its prompt arrives:** a separate, already-approved final
-   visual refinement pass (§7c) — a fresh session should expect this as the
-   next piece of work, not re-derive scope from this handover.
-3. Phase E, when explicitly started: work through §7a's manual-verification
+   (§7c); **D2/D3 photography integration is complete** (§7d); **Phase D's
+   final targeted visual refinement is complete** (§7e) — both P0 AX5
+   defects fixed and re-verified, icon/pagination/empty-state polish done,
+   native-verified, pushed; PR #2 open as a draft, CI green throughout.
+2. Phase E, when explicitly started: work through §7a's manual-verification
    checklist by hand (the repo owner has said they'll do this personally —
    `Button` danger tone, both gestures, the populated wishlist row, the
-   generic product-detail error view, now with real photography per §7d),
-   plus any new logic from the final visual refinement pass needs tests for.
-4. Phase F: recapture screenshots and record the demo video once the Phase
-   E manual checklist is actually done, not before — D2/D3 landing (§7d)
-   doesn't on its own make the existing `docs/screenshots/` stale captures
-   (still Picsum-era) a priority to replace ahead of that. The screenshots
-   from §7b/§7c/§7d are for independent review, not final portfolio
-   screenshots — they're all git-excluded, not committed.
+   generic product-detail error view), **plus §7e's two new items** (the
+   price/badge row's `flexWrap` at AX5 on-device, and the heart/back icon
+   chips' actual tap interaction), plus any new logic Phase E itself
+   surfaces needs tests for.
+3. Phase F: recapture screenshots and record the demo video once the Phase
+   E manual checklist is actually done, not before — the existing
+   `docs/screenshots/` stale captures (still Picsum-era) aren't a priority
+   to replace ahead of that. The screenshots from §7b/§7c/§7d/§7e are for
+   independent review, not final portfolio screenshots — they're all
+   git-excluded, not committed.
+4. If a vector-icon library is ever approved (§7e's `HeartGlyph`/
+   `BackButton` trade-off), that's a small, isolated follow-up — only those
+   two files would need updating, no call sites change.
 5. Do not mark PR #2 ready for review, merge it, or start Phase E without
    the repo owner's explicit go-ahead at that specific checkpoint.
 6. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
