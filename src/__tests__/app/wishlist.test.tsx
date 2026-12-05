@@ -1,6 +1,7 @@
 import { TamaguiProvider } from '@tamagui/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -13,6 +14,10 @@ import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 
 import Wishlist from '@/app/wishlist';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+}));
 
 // This screen's own tests don't exercise the swipe-to-remove gesture (no
 // real native gesture simulation in Jest); they only cover the always-
@@ -65,6 +70,7 @@ async function renderWishlist({ seedListCache = true, products = fixtures }: {
 
 beforeEach(() => {
   useWishlistStore.setState({ ids: [] });
+  jest.clearAllMocks();
 });
 
 test('has an accessible back control, matching the product-detail pattern', async () => {
@@ -161,7 +167,7 @@ test('renders a bundled local image, not a remote URI, for a populated wishlist 
   await unmount();
 });
 
-test('removing an item updates both the list and the store', async () => {
+test('removing an item updates both the list and the store, without navigating', async () => {
   useWishlistStore.setState({ ids: [fixtures[0]!.id] });
   const { unmount } = await renderWishlist();
 
@@ -173,6 +179,35 @@ test('removing an item updates both the list and the store', async () => {
 
   expect(screen.queryByText(fixtures[0]!.name)).not.toBeOnTheScreen();
   expect(useWishlistStore.getState().ids).toEqual([]);
+  expect(router.push).not.toHaveBeenCalled();
+  await unmount();
+});
+
+test('tapping a wishlist row navigates to its product detail screen', async () => {
+  const product = fixtures[0]!;
+  useWishlistStore.setState({ ids: [product.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(product.name)).toBeOnTheScreen());
+
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${product.brand}`) }));
+
+  expect(router.push).toHaveBeenCalledWith(`/product/${product.id}`);
+  expect(useWishlistStore.getState().ids).toEqual([product.id]);
+  await unmount();
+});
+
+test('the row content and the Remove control are independent sibling controls', async () => {
+  const product = fixtures[0]!;
+  useWishlistStore.setState({ ids: [product.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(product.name)).toBeOnTheScreen());
+
+  const content = screen.getByRole('button', { name: new RegExp(`^${product.brand}`) });
+  const removeButton = screen.getByRole('button', { name: `Remove ${product.name} from wishlist` });
+
+  expect(content).not.toBe(removeButton);
   await unmount();
 });
 

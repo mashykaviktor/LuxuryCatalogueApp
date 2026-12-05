@@ -1171,9 +1171,13 @@ decision to end accessibility testing here, not because anything failed.
 not a hardcoded value, and has dedicated contrast coverage in
 `contrast.test.ts` ("danger button label (white) on the danger fill"). Real
 on-device visual confirmation also exists: the wishlist row's swipe-reveal
-action (captured on Android during §7h) **is** a live instance of this
-exact tone — red fill, white "REMOVE" label — rendering correctly, not a
-hypothetical.
+action (captured on Android during §7h) is a live instance of this exact
+token — red fill, white "REMOVE" label — rendering correctly. At the time,
+this was the only live evidence of `danger` rendering correctly; it is
+evidence for the shared token, not for `Button`'s own `tone="danger"` branch,
+which that swipe action doesn't use (it's a plain `Pressable`, not `Button`).
+Phase E.8 closed that specific gap directly — `Button.test.tsx` now renders
+`tone="danger"` itself.
 
 ### Phase E acceptance matrix
 
@@ -1189,7 +1193,7 @@ hypothetical.
 | Wishlist persistence, genuine restart | PASS (owner) | PASS (agent) |
 | Deep link resolution | PASS (owner, after system dialog) | PASS (agent, no dialog) |
 | Back fallback, no prior history | PASS — exits cleanly to Home/springboard (correct platform convention) | PASS — same |
-| Back navigation, existing screen underneath | PASS (fixed this phase, was FAIL) | PASS (fixed this phase, was FAIL) |
+| Back navigation, existing screen underneath | PASS — always worked; not affected by the Android-only predictive-back regression below | PASS (fixed this phase, was FAIL — predictive-back regression, see §7h) |
 | Light/dark theme, no hardcoded colours | PASS | PASS |
 | Dynamic Type AX5, no clipping | PASS (owner) | NOT TESTED |
 | VoiceOver labels/roles/selected-state | PASS (owner) | NOT TESTED (TalkBack) |
@@ -1199,7 +1203,7 @@ hypothetical.
 | Generic product-detail error + retry | BLOCKED | BLOCKED |
 | Cached data during background refetch failure | BLOCKED | BLOCKED |
 | Query-cache restoration without network | NOT TESTED | BLOCKED this attempt — Debug build's bundle itself needs network, confounds the test; needs a Release build |
-| `Button` danger tone | PASS — token-driven, contrast-tested, seen live on Android | — |
+| `Button` danger tone | PASS — token-driven, contrast-tested (`contrast.test.ts`), directly exercised by `Button.test.tsx` (Phase E.8); the Android sighting below is corroborating visual evidence, not the primary proof | — |
 
 BLOCKED items share one root cause: `createCatalogueApi`/`ApiProvider`
 (`src/api/client.ts`, `src/api/queries.tsx`) has no production-reachable
@@ -1220,16 +1224,17 @@ Phase E.8 or Phase F to decide on, not a silent omission.
 | TanStack Query v5 + persistence | Demonstrated | `react-query-persist-client`, buster-based cache invalidation, `gcTime` matched to persist `maxAge` — real, considered logic, not boilerplate. |
 | Orval codegen, MMKV | Deliberately outside scope | No real backend to codegen against; MMKV considered and rejected in §7g's dependency hygiene pass. |
 | Stripe / Apple Pay / Google Pay | Deliberately outside scope | No commerce backend — explicitly excluded this phase. |
-| Native modules / JSI / Fabric, debugging native-layer issues | Demonstrated | This phase's own native QA work **is** direct evidence: resolved a stale CocoaPods lockfile conflict, diagnosed and worked around an NDK/clang-18 compiler crash, and found/root-caused/fixed a real `OnBackInvokedCallback`/react-native-screens integration defect by reading the generated manifest and the library versions — not guessed. |
+| Native debugging & build troubleshooting | Demonstrated | This phase's own native QA work **is** direct evidence: resolved a stale CocoaPods lockfile conflict, diagnosed and worked around an NDK/clang-18 compiler crash, and found/root-caused/fixed a real `OnBackInvokedCallback`/react-native-screens integration defect by reading the generated manifest and the library versions — not guessed. |
+| Implementing custom native modules / JSI / Fabric / TurboModules | Not demonstrated | This project uses only off-the-shelf Expo/community modules; no custom native module, JSI binding, Fabric component, or TurboModule was written. The row above is debugging experience with existing native code, not authorship of new native code — a distinct skill, not claimed here. |
 | Android polish to iOS's standard | Partially demonstrated | Predictive back was attempted, found to **break core navigation** under real on-device test, and was correctly reverted rather than shipped half-working — itself a demonstration of the judgment the JD asks for ("know the difference between code that works and code that's right"). Ripple, edge-to-edge, and type rendering remain unverified this round. |
 | Dependency-graph tooling (dependency-cruiser) | Demonstrated | Directly named in the JD; wired into CI, verified to actually catch violations (§7g), re-run clean this phase. |
 | EAS build pipeline, OTA | Deliberately outside scope | No EAS project configured — out of scope for a sample this size. |
 | Storybook | Deliberately outside scope | Explicitly excluded by this phase's own rules. |
-| Testing discipline | Demonstrated | 117 RNTL/Jest tests, role/label queries (not testID), a measured re-render test, contrast test for the danger tone. No Appium/WebdriverIO — listed only as a JD bonus, not a requirement. |
+| Testing discipline | Demonstrated | 133 RNTL/Jest tests (post Phase E.8), role/label queries (not testID), a measured re-render test, contrast test for the danger tone. No Appium/WebdriverIO — listed only as a JD bonus, not a requirement. |
 | Expo/EAS prebuild lifecycle, diagnosing build failures | Demonstrated | This phase's own troubleshooting — stale `Podfile.lock`, `expo prebuild --clean` regenerating the manifest correctly, diagnosing a transient NDK crash — is real, first-hand evidence, not a claim. |
 | Bonus: analytics, Branch, push, Appium | Not demonstrated | Out of scope; not claimed. |
 
-### Final repository checkpoint
+### Final repository checkpoint (as of §7i)
 
 Branch `feat/luxury-refinement`, HEAD will be this commit once pushed,
 working tree clean, in sync with `origin`. PR #2 remains **open, draft**.
@@ -1252,6 +1257,92 @@ separately after this commit lands.
 4. Do **not** reopen the predictive-back investigation without new
    evidence — it was found broken, fixed, and documented as a deliberate
    trade-off this phase.
+
+## 7j. Phase E.8 — wishlist item navigation and DevDigest test-quality
+findings (2026-12-05, complete)
+
+Read-only context restoration confirmed branch/HEAD/PR/CI consistent with
+this document before any change (HEAD `48d2826`, PR #2 open/draft/mergeable,
+CI green). Both items from §7i's own handover list are implemented and
+test-covered this round; full on-device gesture verification of item 1 is
+partial — see below.
+
+**Wishlist item navigation (confirmed gap, now fixed).** `WishlistRow`
+(`src/app/wishlist.tsx`) wrapped its image+text content in a plain `View`
+with no `Pressable` — tapping it did nothing. Fix: the image+text block is
+now its own `Pressable` (`router.push('/product/' + id)`), a sibling of the
+Remove `IconButton`, not a parent — the same independent-controls shape
+`ProductCard` already uses, reused rather than reinvented. Visual layout is
+unchanged (same gaps, same flex distribution). Regression tests added to
+`src/__tests__/app/wishlist.test.tsx`: tapping the row navigates to the
+correct product; the content Pressable and Remove control are distinct
+sibling nodes; the existing Remove test now also asserts `router.push` is
+never called. Swipe-vs-tap gesture exclusivity and stack-restoration on
+`back()` aren't Jest-testable (no real gesture simulation here, same
+limitation already documented for swipe-to-remove) — intended to be
+verified by an on-device gesture walkthrough; see below for why that could
+only be partially completed this session.
+
+**DevDigest test-quality findings — all five inspected directly against the
+actual implementation, not taken on faith:**
+
+| # | Finding | Disposition |
+|---|---|---|
+| 1 | `IconButton` had no direct test file | **Confirmed, fixed.** New `src/ui/IconButton.test.tsx`: role/label, enabled/disabled press, disabled+selected `accessibilityState`, decorative-child exclusion (via RNTL's own `isInaccessible`), and `android_ripple`'s radius/color as a *configuration* assertion (requires forcing `Platform.OS = 'android'` for the test, since Pressable only emits the native ripple prop on that platform — restored after). Pressed-opacity and the ripple's actual visual paint remain native-verification gaps, same disposition as the rest of this app's touch feedback. |
+| 2 | `ImageCarousel`'s layout-width resync was untested | **Confirmed, fixed.** New behavioral test in `index.test.tsx`: moves to image 2, fires a second `layout` event with a different width, asserts the announced index is preserved and the images' rendered width updates — without re-deriving the rubber-band/ratio math inside the test. |
+| 3 | `Button`'s `danger` tone had zero direct test coverage | **Confirmed, fixed.** New test renders `tone="danger"` and asserts role/label/`onPress` — contrast stays `contrast.test.ts`'s job. The wishlist swipe action's shared use of the `danger` token (§7i) was corroborating visual evidence, not proof of `Button`'s own branch — it's a plain `Pressable`, not `Button`. |
+| 4 | `Chip`'s pressed-vs-selected precedence was untested | **Confirmed (minor), fixed.** Exported the already-pure `chipState()` helper and added 4 direct unit tests of the precedence rule (selected beats pressed) — avoids brittle assertions against `ChipFrame`/`ChipLabel`'s internal styling, per the same rule this repo already applies to `snapIndex`/`rubberBand`. |
+| 5 | `BackButton` had no test that pressing it does anything | **Confirmed, fixed.** New test mocks `@/lib/navigation` and asserts `navigateBack` is called once — reuses `navigation.test.ts`'s own canGoBack/replace-fallback coverage instead of duplicating it. |
+
+No DevDigest finding required a production-behavior change beyond exporting
+`chipState` (a visibility change, not a logic change) and the wishlist
+navigation fix itself, which was this phase's own primary task, not a
+finding.
+
+**Documentation corrections made to this file** (per the independent
+review that opened this phase): the acceptance matrix's "Back navigation,
+existing screen underneath" row no longer implies iOS ever failed — only
+Android had the predictive-back regression (§7h); the `Button` danger-tone
+row and §7i's own prose now distinguish the shared-token visual sighting
+from direct `Button` verification; the MILE alignment matrix's native-modules
+row is split into "native debugging & build troubleshooting" (demonstrated,
+with the §7h evidence) and "implementing custom native modules / JSI /
+Fabric / TurboModules" (not demonstrated — no custom native code exists in
+this project). The Expo Doctor, predictive-back, physical-haptics, and
+unverified-native-accessibility limitations from §7h/§7i are unchanged and
+still accepted.
+
+**Native verification, partial this session.** Built and cold-launched the
+existing dev client against current `HEAD` on the iOS Simulator (iPhone 16)
+via `npx expo run:ios` (incremental — no native code changed, only JS):
+installs and opens cleanly, no red screen, consistent with Phase E's own
+iOS findings. A full on-device gesture walkthrough of the new wishlist
+navigation (tap a row → product detail → back → wishlist restored) was
+attempted on the Android emulator (`Pixel_6_Pro_API_VanillaIceCream`) but
+could not be completed: the host machine's disk was found critically full
+during this session (352Mi free of 466Gi, 98–100% capacity), which caused
+repeated `system_server` crashes and "Process system isn't responding"
+ANRs independent of anything in this diff — confirmed by `df -h` mid-session,
+not guessed. This is a host environment condition, flagged directly to the
+owner, not a defect in the wishlist navigation change itself; the emulator
+and its build processes were stopped to stop consuming further disk/CPU.
+The change's correctness rests on the Jest coverage above (which does
+exercise the real `Pressable`/`Swipeable` component tree, just not real
+native touch) plus the ProductCard pattern it reuses, which **was** verified
+on-device in §7h. Completing a real device/emulator walkthrough of this
+specific journey is open for Phase E.9 once the host has free disk space.
+
+**Automated verification:** `npx tsc --noEmit` clean, `npx expo lint` clean,
+`npx jest` → **21 suites, 133/133 passing** (117 baseline + 16 new: 3
+wishlist, 7 `IconButton`, 1 `ImageCarousel`, 1 `Button`, 4 `Chip`, 1
+`BackButton`), `npm run arch` → **0 violations**. `README.md`'s test-count
+line corrected to match.
+
+### Final repository checkpoint (as of §7j)
+
+Branch `feat/luxury-refinement`, HEAD is this commit once pushed, working
+tree clean, in sync with `origin`. PR #2 remains **open, draft** — not
+merged, not marked ready for review, per this phase's own scope freeze.
 
 ## 10. Prioritised next steps
 

@@ -47,3 +47,27 @@ test('the decrement accessibility action goes back, clamped at the first image',
     { now: 1, text: 'Image 1 of 3' },
   );
 });
+
+test('a layout-width change (e.g. a device rotation) keeps the current image and re-measures the track at the new width', async () => {
+  await render(<ImageCarousel images={images} label="Field Watch" />);
+
+  const adjustable = screen.getByRole('adjustable', { name: 'Field Watch images' });
+  await fireEvent(adjustable, 'layout', { nativeEvent: { layout: { width: 300 } } });
+  await fireEvent(adjustable, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+
+  // Sanity check this test actually moved off the first image before the
+  // resize, so the assertion below is about *preserving* the index, not
+  // coincidentally matching its initial value.
+  expect(screen.getByRole('adjustable', { name: 'Field Watch images' }).props.accessibilityValue).toMatchObject(
+    { now: 2, text: 'Image 2 of 3' },
+  );
+
+  await fireEvent(adjustable, 'layout', { nativeEvent: { layout: { width: 400 } } });
+
+  expect(screen.getByRole('adjustable', { name: 'Field Watch images' }).props.accessibilityValue).toMatchObject(
+    { now: 2, text: 'Image 2 of 3' },
+  );
+  for (const image of screen.getAllByTestId('carousel-image')) {
+    expect(image.props.style).toMatchObject({ width: 400 });
+  }
+});

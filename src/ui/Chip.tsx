@@ -42,7 +42,7 @@ const ChipLabel = styled(Text, {
   },
 } as const);
 
-function chipState(selected: boolean, pressed: boolean): ChipState {
+export function chipState(selected: boolean, pressed: boolean): ChipState {
   if (selected) return 'selected';
   if (pressed) return 'pressed';
   return 'default';

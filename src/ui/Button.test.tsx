@@ -57,3 +57,17 @@ test('an enabled button does not expose accessibilityState.disabled as true', as
     disabled: false,
   });
 });
+
+test('a danger-tone button still exposes its role and label and invokes onPress', async () => {
+  // Contrast of the danger fill against its label is contrast.test.ts's
+  // job; this only closes the gap that no test previously rendered
+  // tone="danger" through Button at all.
+  const onPress = jest.fn();
+  await render(<Button label="Remove" tone="danger" onPress={onPress} />, { wrapper: Wrapper });
+
+  const button = screen.getByRole('button', { name: 'Remove' });
+  await fireEvent.press(button);
+
+  expect(button).toBeOnTheScreen();
+  expect(onPress).toHaveBeenCalledTimes(1);
+});

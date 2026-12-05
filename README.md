@@ -45,7 +45,7 @@ older Node otherwise).
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
-npx jest           # 20 suites, 117 tests
+npx jest           # 21 suites, 133 tests
 npm run arch       # dependency-cruiser architecture rules
 ```
 

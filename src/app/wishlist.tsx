@@ -75,26 +75,42 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
       rightThreshold={SWIPE_ACTION_WIDTH / 2}
     >
       <View flexDirection="row" alignItems="center" gap="12" paddingVertical="8" backgroundColor="background">
-        <View width="48" height="48" borderRadius="4" overflow="hidden" backgroundColor="backgroundMuted">
-          <Image
-            testID="wishlist-row-image"
-            source={resolveProductImages(product)[0]}
-            style={{ flex: 1 }}
-            contentFit="cover"
-            accessible={false}
-          />
-        </View>
-        <View flex={1} gap="4">
-          <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
-            {product.brand}
-          </Text>
-          <Text fontFamily="body" fontSize="3" color="color" numberOfLines={1}>
-            {product.name}
-          </Text>
-          <Text fontFamily="body" fontSize="2" color="color">
-            {formatPrice(product.priceMinor)}
-          </Text>
-        </View>
+        {/* A sibling of the Remove IconButton below, not a parent — same
+            independent-controls shape as ProductCard's own navigation
+            Pressable, so a tap here can never swallow or be swallowed by
+            Remove's touch handling. */}
+        <Pressable
+          onPress={() => router.push(`/product/${product.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={`${product.brand} ${product.name}, ${formatPrice(product.priceMinor)}`}
+          style={{ flex: 1 }}
+        >
+          {({ pressed }) => (
+            // Matches ProductCard's own pressed-opacity convention.
+            <View flexDirection="row" alignItems="center" gap="12" opacity={pressed ? 0.8 : 1}>
+              <View width="48" height="48" borderRadius="4" overflow="hidden" backgroundColor="backgroundMuted">
+                <Image
+                  testID="wishlist-row-image"
+                  source={resolveProductImages(product)[0]}
+                  style={{ flex: 1 }}
+                  contentFit="cover"
+                  accessible={false}
+                />
+              </View>
+              <View flex={1} gap="4">
+                <Text fontFamily="body" fontSize="1" letterSpacing={1} color="colorMuted" textTransform="uppercase">
+                  {product.brand}
+                </Text>
+                <Text fontFamily="body" fontSize="3" color="color" numberOfLines={1}>
+                  {product.name}
+                </Text>
+                <Text fontFamily="body" fontSize="2" color="color">
+                  {formatPrice(product.priceMinor)}
+                </Text>
+              </View>
+            </View>
+          )}
+        </Pressable>
         {/* Swiping is the SHOULD-scope addition; this stays as the
             accessible, non-gesture way to do the same thing — a screen
             reader or keyboard user can't swipe a row. */}
