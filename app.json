@@ -28,7 +28,27 @@
       "expo-router",
       "expo-status-bar",
       "expo-image",
-      "@react-native-vector-icons/ionicons"
+      "@react-native-vector-icons/ionicons",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F3EC",
+          "image": "./assets/splash-wordmark-light.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#141210",
+            "image": "./assets/splash-wordmark-dark.png"
+          },
+          "android": {
+            "image": "./assets/splash-monogram-light.png",
+            "imageWidth": 120,
+            "dark": {
+              "image": "./assets/splash-monogram-dark.png"
+            }
+          }
+        }
+      ]
     ]
   }
 }

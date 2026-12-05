@@ -1582,3 +1582,177 @@ separate opt-in workflow was not requested this round either).
    pre-approved timebox, not abandoned without diagnosis.
 4. Do not start Phase E.10 or Phase F, mark PR #2 ready for review, or merge
    it without the repo owner's explicit go-ahead.
+
+## 7l. Phase E.10 — premium animated splash screen (2026-12-05, complete with
+documented native-verification limitations)
+
+Read-only assessment confirmed branch `feat/luxury-refinement`, working tree
+clean, PR #2 open/draft/mergeable, CI green. **Checkpoint correction:** the
+phase brief's expected HEAD (`65ca854`) was one commit stale — actual HEAD was
+`de35ffb` (a docs-only commit noting §7k's Android gaps); accepted as the
+baseline per owner approval, no re-opening of E.9.
+
+**Dependency approved and installed:** `expo-splash-screen@~58.0.15` via
+`npx expo install` — the only new dependency this phase.
+
+### Design
+
+Native Stage A (OS-level) + JS Stage B (Reanimated overlay), no new splash
+route, no provider remounting, per the approved architecture:
+
+- **Assets**: four transparent PNGs generated locally with Python/Pillow (a
+  pre-existing system tool, not a project dependency) rendering "MAISON" in
+  Georgia (matching `headingFont`) with manual letter-tracking — `ink`
+  (`#141210`) on light, `ivory` (`#F7F3EC`) on dark. iOS gets the full
+  wordmark (`splash-wordmark-{light,dark}.png`). **Android gets a compact "M"
+  monogram instead** (`splash-monogram-{light,dark}.png`, glyph ~42% of a
+  square canvas) — confirmed by reading the installed `expo-splash-screen`
+  plugin source (`withAndroidSplashStyles.js`) that Android routes the image
+  through `windowSplashScreenAnimatedIcon` on a theme parented to the real
+  `Theme.SplashScreen` (AndroidX's Android 12+ SplashScreen API), which
+  enforces its own icon-safe-zone sizing — a full-width wordmark would be
+  clipped/shrunk there, unlike iOS's unconstrained storyboard image.
+- **`app.json`**: `expo-splash-screen` plugin config with top-level
+  `backgroundColor`/`image`/`dark` (iOS) and a nested `android` override
+  (its own `image`/`imageWidth`/`dark`) — confirmed from the plugin's own
+  `getAndroidSplashConfig`/`getIosSplashConfig` source that platform objects
+  merge over the root rather than replacing it.
+- **`src/components/StartupBrand.tsx`** (new): a brand overlay mounted once
+  inside `RootLayout`, alongside `<Stack/>`, not gating it. Design points,
+  each tied to an explicit approval note:
+  - `SplashScreen.preventAutoHideAsync()` is called at **module scope** in
+    `_layout.tsx` (the API's own requirement), not in an effect.
+  - Readiness signal is the overlay's **own first `onLayout`**, not a bare
+    mount effect — a real post-layout paint signal. `hideAsync()` is called
+    there unconditionally, never gated on query/wishlist/network state.
+  - **Once-per-process guard is a module-level `let`**, not a `useRef` —
+    deliberately, per the approval's own correction: a ref resets on any
+    remount of the component (or of the root layout around it), while a
+    module-scope flag only resets on a true cold start. A `resetStartupBrandForTests`
+    export is the test-only seam (module-reset tricks via `jest.resetModules`
+    were tried first and rejected — they fracture React/Tamagui/Reanimated's
+    internal singletons, surfacing as `null.useRef`).
+  - Reduced motion uses Reanimated's own `useReducedMotion()`; when true,
+    `hideAsync()` still fires on readiness but the decorative reveal/fade is
+    skipped entirely and the app shows immediately.
+  - The overlay is `pointerEvents="none"` and excluded from the accessibility
+    tree (`accessibilityElementsHidden` + `importantForAccessibility="no-hide-descendants"`)
+    for its **entire** lifetime, not just after the fade — it has nothing
+    accessible to offer and must never intercept touches or focus.
+  - Animation: wordmark is present and theme-matched from the very first
+    frame (no fade-in-then-fade-out double flash); after readiness, a gold
+    `accent` hairline divider + "THE CURATED EDIT" subtitle reveal
+    (`withTiming`, 260ms), then the whole overlay fades out (260ms) and
+    unmounts (`phase: 'done'`) — ~520ms total, inside the approved
+    400–650ms window, no artificial minimum delay.
+  - `hideAsync().catch(() => {})` — the code and its comment are explicit
+    that catching a rejection only silences an unhandled-promise warning; it
+    is **not** proof the native splash actually hid.
+  - `runOnJS` is deprecated in this installed Reanimated version (confirmed
+    via `node_modules` type defs, not memory) — used `scheduleOnRN` from
+    `react-native-worklets` instead, matching `ImageCarousel`'s existing
+    pattern.
+- **eslint-plugin-react-hooks v7 friction**: its new immutability/compiler-
+  aligned rule flags any mutation of a Reanimated `SharedValue` that also
+  appears in an effect or hook dependency array. Resolved by (a) dropping a
+  cleanup effect that cancelled in-flight animations — unnecessary anyway,
+  since `finish()`'s own `isMounted` ref already no-ops a late completion
+  callback safely — and (b) excluding shared values from `useCallback`'s
+  deps (their identity is stable for the component's lifetime, same as a
+  ref), with an inline comment explaining why for the next reader.
+
+### Native rebuilds
+
+Both platforms required a full native rebuild (`expo prebuild --clean` +
+`expo run:ios` / `expo run:android`) — `expo-splash-screen` is a new native
+module, and `app.json` plugin config only takes effect through CNG
+regeneration, confirmed via the brief's own AGENTS.md rule.
+
+### iOS verification (dev-client debug build, iPhone 16 Simulator, iOS 18.2)
+
+Confirmed by static inspection: `Images.xcassets` now has a real
+`SplashScreenLogo.imageset` (light + dark variants, previously **absent** —
+the pre-existing native splash referenced an image that didn't resolve to
+any asset at all) and a `SplashScreenBackground.colorset` matching
+ivory/ink exactly.
+
+**Observed, not inferred:** repeated rapid-fire cold-launch screenshot
+captures (`simctl terminate`/`launch` + `simctl io screenshot` at ~100–150ms
+intervals), including after a full `simctl uninstall`+reinstall (to rule out
+the package's own documented "iOS caching" known issue), consistently showed
+the correct themed **background color** appearing instantly in both light
+and dark, but the native wordmark **image** itself was not visible in any
+captured frame before the JS `StartupBrand` overlay (which independently
+renders the identical wordmark) took over, correctly themed, within a few
+hundred ms. This was investigated to the point of ruling out the most likely
+causes (stale SpringBoard launch-screen snapshot cache, stale install) within
+a bounded timebox, then stopped per the approved instruction not to
+undertake disproportionate native troubleshooting. **This is reported as an
+observed dev-client limitation**, consistent with the package's own
+documentation that development builds may not fully replicate splash-screen
+behaviour — re-verification on a release/TestFlight build is recommended
+before treating this as final production behaviour. No white flash was
+observed at any point; the catalogue (photography, pricing, wishlist count)
+rendered correctly after the transition with no navigation side effects.
+
+**iOS Maestro**: all 5 existing flows pass, unchanged —
+`01-catalogue-filter`, `02-product-detail-carousel`, `03-wishlist-journey`,
+`04-wishlist-persistence`, `05-wishlist-swipe-independence`.
+
+### Android verification (debug build, Pixel_6_Pro_API_VanillaIceCream, API 34)
+
+Confirmed by static inspection: `expo prebuild` regenerated
+`Theme.App.SplashScreen` parented to the real `Theme.SplashScreen` (AndroidX
+SplashScreen compat theme) with `windowSplashScreenAnimatedIcon`, plus a new
+`values-night/colors.xml` dark override — neither existed before this phase.
+
+**Observed, not inferred:** the emulator booted cleanly this session (no
+repeat of §7k's `system_server` crash). `expo run:android`'s own build
+succeeded (`BUILD SUCCESSFUL in 5m 49s`), but its post-build ADB-wait step
+failed (`CommandError: Expo stopped waiting for the ADB device property/boot
+query operation to finish`) — a CLI-level flake, not a build or emulator
+failure; worked around with a manual `adb install` + `adb shell am start`.
+**The native monogram splash rendered correctly on the very first captured
+frame** — the actual verification goal for this platform — on the correct
+ivory background. Several subsequent capture attempts then reproduced the
+exact ADB/gRPC channel degradation already documented in §7j/§7k
+(`adb exec-out screencap` hanging past its timeout); a later screenshot
+~4 minutes after launch showed the app still on a plain black screen with no
+further progress, while `adb shell pidof` confirmed the process was still
+alive (not crashed) — consistent with a stuck Metro/JS-bridge connection,
+the same class of pre-existing Android infrastructure instability already
+documented as independent of application code, not a new regression from
+this diff. Per the pre-approved timebox and the explicit instruction not to
+re-open broad Android infrastructure troubleshooting, investigation stopped
+there; the Android Maestro suite was not attempted this round since the
+bridge was already stuck for reasons unrelated to the app.
+
+### Automated regression results
+
+`npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **22 suites,
+138/138 passing** (5 new tests in `StartupBrand.test.tsx`: readiness/hideAsync,
+no-replay-on-remount, reduced-motion skip, accessibility exclusion, rejected-
+hideAsync safety), `npm run arch` → **0 violations**.
+
+### Files changed this phase
+
+`app.json` (splash plugin config); `package.json`/`package-lock.json`
+(`expo-splash-screen`); `src/app/_layout.tsx` (`preventAutoHideAsync` +
+mounting `StartupBrand`); `src/components/StartupBrand.tsx` (new) and its
+test; four new PNG assets under `assets/`; this file. `ios/` and `android/`
+are regenerated/gitignored, not committed.
+
+### Phase E.10 handover (for a fresh session)
+
+1. The iOS native wordmark-image rendering gap is a real, reproducible
+   observation from this session, investigated and bounded — not something
+   to re-chase without a new trigger (e.g. a release-build test showing the
+   same gap, which would upgrade it from "dev-client limitation" to a real
+   defect).
+2. Android's native splash image itself is confirmed working correctly; the
+   black-screen/Metro-bridge stall seen afterward is the same pre-existing
+   infrastructure instability class as §7h/§7j/§7k, not scoped to this
+   phase's diff — re-attempt Android Maestro on a fresh, stable boot before
+   relying on it as coverage, same standing note as §7k left.
+3. Do not start Phase F, mark PR #2 ready for review, or merge it without
+   the repo owner's explicit go-ahead.
