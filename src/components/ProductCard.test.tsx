@@ -1,7 +1,7 @@
 import { TamaguiProvider } from '@tamagui/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { Profiler, type ReactNode } from 'react';
 
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
@@ -101,6 +101,47 @@ test('the wishlist heart has a 48×48 touch target, not just a smaller box plus 
 
   const heart = screen.getByRole('button', { name: `Add ${product.name} to wishlist` });
   expect(heart.props.style).toMatchObject({ width: 48, height: 48 });
+});
+
+test('toggling one card does not re-render an unrelated sibling card', async () => {
+  // Measured, not inferred: React's own Profiler counts actual commits per
+  // card. This is evidence for whether the per-product Zustand selectors
+  // already prevent unnecessary re-renders — only add React.memo if this
+  // ever starts failing.
+  const [productA, productB] = [fixtures[0]!, fixtures[1]!];
+  const renderCounts = { a: 0, b: 0 };
+
+  function List() {
+    return (
+      <>
+        <Profiler
+          id="a"
+          onRender={() => {
+            renderCounts.a += 1;
+          }}
+        >
+          <ProductCard product={productA} />
+        </Profiler>
+        <Profiler
+          id="b"
+          onRender={() => {
+            renderCounts.b += 1;
+          }}
+        >
+          <ProductCard product={productB} />
+        </Profiler>
+      </>
+    );
+  }
+
+  await render(<List />, { wrapper: Wrapper });
+  const countAAfterMount = renderCounts.a;
+  const countBAfterMount = renderCounts.b;
+
+  await fireEvent.press(screen.getByRole('button', { name: `Add ${productA.name} to wishlist` }));
+
+  expect(renderCounts.a).toBeGreaterThan(countAAfterMount);
+  expect(renderCounts.b).toBe(countBAfterMount);
 });
 
 test('renders a bundled local image, not a remote URI, for every product', async () => {
