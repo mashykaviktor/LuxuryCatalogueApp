@@ -111,3 +111,18 @@ test('category chips wrap instead of overflowing at large Dynamic Type sizes', a
   const chipRow = screen.getByRole('button', { name: 'All' }).parent;
   expect(chipRow?.props.style).toMatchObject({ flexWrap: 'wrap' });
 });
+
+test('the wordmark/wishlist header row wraps instead of clipping the wishlist control at large Dynamic Type sizes', async () => {
+  await renderCatalogue();
+
+  await waitFor(() => {
+    expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
+  });
+
+  // Link's `asChild` forwards its own `role="link"` onto the Pressable
+  // alongside the `accessibilityRole="button"` set explicitly below — RNTL
+  // resolves the element's role from that `role` prop, not
+  // `accessibilityRole`, when both are present.
+  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items$/ });
+  expect(wishlistControl.parent?.props.style).toMatchObject({ flexWrap: 'wrap' });
+});

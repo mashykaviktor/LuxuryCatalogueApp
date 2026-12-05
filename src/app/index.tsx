@@ -1,7 +1,7 @@
 import { Text, View } from '@tamagui/core';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,18 +41,55 @@ function CatalogueHeader({
     <View>
       <View
         flexDirection="row"
+        flexWrap="wrap"
         alignItems="center"
         justifyContent="space-between"
+        gap="8"
         paddingHorizontal="16"
         paddingTop={insets.top + 12}
       >
-        <Text fontFamily="heading" fontSize="3" color="color">
+        {/* Small-caps, letter-spaced wordmark — matches the brand-label
+            treatment already used on every ProductCard (MAISON ARLO,
+            VELLUM & CO, …) so this reads as a lockup, not a second heading
+            competing with "The Edit" below. Being this much smaller than
+            before also keeps it well clear of wrapping mid-word at large
+            accessibility text sizes; `maxFontSizeMultiplier` is a further,
+            narrowly-scoped cap justified by it being a logotype, not body
+            content. */}
+        <Text
+          fontFamily="body"
+          fontSize="1"
+          letterSpacing={1}
+          textTransform="uppercase"
+          color="colorMuted"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.5}
+        >
           MAISON
         </Text>
-        <Link href="/wishlist" accessibilityLabel={`Wishlist, ${wishlistCount} items`}>
-          <Text fontFamily="body" fontSize="3" color="color">
-            ♡{wishlistCount}
-          </Text>
+        <Link href="/wishlist" asChild>
+          {/* A fixed-size icon (HeartGlyph is its own component, used for
+              the toggle states on ProductCard/product detail) would be a
+              toggle-state visual this isn't — this is a plain nav
+              indicator — but the same flexWrap + gap fix is what actually
+              resolves the reported AX5 defect: previously this sat in a
+              `space-between` row with no wrap, so at large accessibility
+              text sizes it grew wide enough to clip past the right edge.
+              Now it simply drops to its own line if it doesn't fit.
+              No `accessibilityRole` here — `asChild` makes Link forward its
+              own `role="link"` onto this Pressable, which wins over
+              `accessibilityRole` wherever both are set, so setting
+              "button" here would just be a dead, contradictory prop. */}
+          <Pressable accessibilityLabel={`Wishlist, ${wishlistCount} items`} hitSlop={8}>
+            <View flexDirection="row" alignItems="center" gap="4" minHeight="28">
+              <Text fontFamily="body" fontSize="3" color="color" maxFontSizeMultiplier={1.3}>
+                ♡
+              </Text>
+              <Text fontFamily="body" fontSize="2" color="color">
+                {wishlistCount}
+              </Text>
+            </View>
+          </Pressable>
         </Link>
       </View>
 
