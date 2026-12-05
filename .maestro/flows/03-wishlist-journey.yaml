@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+---
+# Full round trip: save -> verify count -> open wishlist -> verify saved
+# product -> tap its content area -> navigate to the matching product detail
+# -> back -> wishlist restored -> remove via the independent Remove control
+# -> empty state -> removal did not also trigger navigation.
+- launchApp:
+    clearState: true
+# See 01-catalogue-filter.yaml for why this is an extended, condition-based
+# wait rather than a fixed delay (Android's cold dev-client JS bootstrap plus
+# the catalogue's own simulated API latency) — the heart toggle below is
+# part of a ProductCard, so it needs the product list loaded, not just the
+# header (which is store-derived and would appear sooner).
+- extendedWaitUntil:
+    visible: "Add Structured Shoulder Bag to wishlist"
+    timeout: 30000
+- tapOn: "Add Structured Shoulder Bag to wishlist"
+- assertVisible: "Wishlist, 1 item"
+- tapOn: "Wishlist, 1 item"
+- assertVisible: ".*Structured Shoulder Bag.*"
+- tapOn: ".*Structured Shoulder Bag.*"
+- assertVisible: "Box-calf leather, hand-finished edges, brushed gold hardware."
+- tapOn: "Back"
+- assertVisible: ".*Structured Shoulder Bag.*"
+- tapOn: "Remove Structured Shoulder Bag from wishlist"
+- assertVisible: "Your wishlist is empty"
+- assertNotVisible: "Box-calf leather, hand-finished edges, brushed gold hardware."

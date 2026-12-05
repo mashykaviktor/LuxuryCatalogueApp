@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+---
+# Leather Loafer has 3 images (front/side/detail) — enough to prove a real
+# page change, not just a dot animating. The transition is verified via the
+# carousel's own accessibilityValue text ("Image N of total"), which is
+# driven by the same activeIndex state as the visible track position (see
+# ImageCarousel's goTo/onDeactivate) — this is real state evidence, not a
+# swipe executed with no assertion on its outcome.
+- launchApp:
+    clearState: true
+# See 01-catalogue-filter.yaml for why this is an extended, condition-based
+# wait rather than a fixed delay (Android's cold dev-client JS bootstrap plus
+# the catalogue's own simulated API latency).
+- extendedWaitUntil:
+    visible: ".*Leather Loafer.*"
+    timeout: 30000
+- tapOn: "Shoes"
+- tapOn: ".*Leather Loafer.*"
+- assertVisible: "Leather Loafer"
+- assertVisible: "£680.00"
+- assertVisible: "Image 1 of 3"
+- swipe:
+    direction: LEFT
+    from: "Leather Loafer images"
+- assertVisible: "Image 2 of 3"
+- tapOn: "Back"
+- assertVisible: "The Edit"

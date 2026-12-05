@@ -47,7 +47,9 @@
     "ios": "expo start --ios --dev-client",
     "web": "expo start --web",
     "lint": "expo lint",
-    "arch": "depcruise src"
+    "arch": "depcruise src",
+    "test:e2e:ios": "maestro test --env APP_ID=com.victor-mashyka.LuxuryCatalogueApp .maestro/flows/",
+    "test:e2e:android": "maestro test --env APP_ID=com.victormashyka.LuxuryCatalogueApp .maestro/flows/"
   },
   "private": true
 }
