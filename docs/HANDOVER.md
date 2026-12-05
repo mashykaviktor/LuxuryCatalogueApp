@@ -852,6 +852,187 @@ every capture this session and the ones before it) — not yet done in any
 session, since none of these captures were intended as final portfolio
 assets.
 
+## 7g. Phase D.7 — final engineering hardening & MILE alignment (2026-12-05, complete)
+
+A senior-level audit pass across seven workstreams (design-system sizing,
+reusable icon primitives, vector icons, Android polish, dependency
+architecture, i18n readiness, dependency hygiene), run as read-only
+investigation first, then a concise plan presented for approval, then
+implementation. Commits: `8a2b3f7`, `e7e516c`, `08da2eb`, `a53ec1e`,
+`d6b4873`, `7702243`, `9a3a4f2`, `fdd2bc6`.
+
+**Revalidated findings (all confirmed against actual code, not assumed):**
+- **F1** (stale README count): confirmed — said "82 tests", actual 112 at
+  the time, now 117. Fixed (`fdd2bc6`).
+- **F2** (wishlist row Remove lacks a real 48×48 target): confirmed —
+  `wishlist.tsx` had only `hitSlop={8}` on a glyph-sized `Pressable`; §7f's
+  fix only reached `BackButton`, not this control. Fixed (`08da2eb`).
+- **F3** (product-detail wishlist toggle has a generic label): confirmed —
+  static `"Wishlist"` vs. `ProductCard`'s dynamic `"Add/Remove {name} …"`.
+  Fixed (`08da2eb`).
+- **F5** (duplicated `48` literal): confirmed — 6 independent copies, no
+  shared source, despite Tamagui's own scale already containing a `48`
+  key. Fixed via one exported `MIN_TOUCH_TARGET` (`e7e516c`).
+- **F7** (uniform haptics): the prior finding's framing was backwards —
+  haptics weren't uniformly applied, they were *missing* on the wishlist
+  row's Remove control while present on the other two wishlist toggles.
+  Fixed by adding the same `Haptics.impactAsync(Light)` there (`08da2eb`).
+- **F8** (unused `@tanstack/query-sync-storage-persister`): confirmed
+  unused (zero references outside `package.json`). Removed (`8a2b3f7`).
+- **New, not in the original audit**: the catalogue wishlist count label
+  said `"Wishlist, 1 items"` at count 1, and the existing regression
+  test's own regex (`/^Wishlist, \d+ items$/`) hardcoded "items", so it
+  couldn't have caught the bug it was meant to guard against. Fixed, with
+  explicit 0/1/2+ test cases (`e7e516c`).
+
+**Independent reviewer's challenges, checked against evidence, not assumed:**
+- Dependency cycles: a full `@/` import-graph trace (not just "manual
+  inspection") found **zero** circular or layering violations across
+  `src/ui`, `src/api`, `src/store`, `src/components`, `src/app` — ui only
+  imports `@/lib/navigation`; api/store import nothing from
+  components/ui/app. dependency-cruiser now enforces this going forward
+  (`7702243`).
+- Zustand re-render claims: measured, not inferred — a `React.Profiler`-based
+  test (`ProductCard.test.tsx`) confirms toggling one card's wishlist state
+  doesn't re-render a sibling card, without any `React.memo` added. No
+  speculative memoization was introduced.
+- Predictive back native verification: see below — attempted for real, not
+  assumed clean from reading docs alone.
+- Expo Doctor mismatches: all three resolved or explained with evidence,
+  not dismissed. See "Dependency hygiene" below.
+
+**Design system / sizing decision (Workstream A):** `MIN_TOUCH_TARGET = 48`
+now lives in `src/theme/tamagui.config.ts` as the sole authoritative
+source — the existing token scale's `48` entry now reads from it instead
+of a second magic number. Deliberately *not* used as a Tamagui `size`/`space`
+token prop at call sites (same reasoning as §7f's own fix): a plain RN
+style number sidesteps the token-snapping bug class entirely. No new
+foundations directory — one constant, colocated with the design-system
+file that already owned the token scale.
+
+**IconButton primitive (Workstream B):** new `src/ui/IconButton.tsx`.
+Extending the existing `Button` wasn't a fit — it's a label/padding-driven
+frame with no fixed-box sizing concept. `IconButton` wraps a plain RN
+`Pressable` sized to `MIN_TOUCH_TARGET`, with pressed-opacity feedback,
+`android_ripple` (color derived from the current Tamagui theme's `color`
+token at ~15% alpha — no new token needed), a required
+`accessibilityLabel`, and the icon content marked
+`importantForAccessibility="no-hide-descendants"` so it's never announced
+as a second element alongside the control's own label. Migrated:
+`BackButton`, `ProductCard`'s heart, the product-detail heart, and the
+wishlist row's Remove control. Navigation, haptics, and wishlist logic all
+stay in each caller — the primitive only owns sizing/feedback/a11y.
+
+**Icon provider decision (Workstream C) — deviates from the brief's
+literal wording, by design:** the brief conditionally approved
+`@expo/vector-icons`, but current Expo docs state plainly that package
+"will be deprecated and is not recommended" in favor of scoped
+`@react-native-vector-icons/*` packages, confirmed (via the Expo blog, not
+training-data memory) to work identically in Expo Go, dev builds, and
+native builds, with no extra setup. Presented as a choice; the repo owner
+chose the current-recommended package.
+`@react-native-vector-icons/ionicons@14.0.0` installed; a thin
+`src/ui/Icon.tsx` wrapper hides the vendor import and restores the 1.3x
+Dynamic Type cap every glyph already had (the library's own default is
+`allowFontScaling={false}`, which would have been a silent regression).
+Replaced: heart (`ProductCard`, product detail, catalogue nav, empty
+state), back chevron, wishlist-remove — all via the shared `HeartGlyph`/
+`BackButton`/call sites, no visual hierarchy, dimensions, or color
+pairings changed. Two tests that previously matched literal Unicode
+characters (♡/♥/✕) now resolve the icon font's real rendered codepoint
+from its own public glyphmap export, since a vector glyph isn't the
+Unicode character it visually resembles.
+
+**Android (Workstream D) — staged verification, outcome below:**
+- `predictiveBackGestureEnabled: true` (`d6b4873`) — confirmed, by reading
+  `@expo/config-plugins`' `PredictiveBackGesture.js` directly, that this
+  writes `android:enableOnBackInvokedCallback` into `AndroidManifest.xml`
+  at prebuild time, and confirmed via current Expo docs it is **"Not
+  available in Expo Go."** No gesture-conflict theory was needed or
+  invented — it's a plain native-manifest flag.
+- `IconButton`'s `android_ripple` is plain RN, needing no native build.
+- **Stage 1 (Expo Go on `Pixel_6_Pro_API_VanillaIceCream`, API 35):**
+  completed. Catalogue rendered correctly — vector heart icons visible and
+  correctly outlined/filled, category chips, pluralization-safe "0" wishlist
+  count, layout intact. The emulator (x86_64, software-rendered — boot log
+  showed `cannot add library …/libvulkan.dylib: failed`, i.e. no GPU
+  acceleration in this sandboxed environment) repeatedly raised "Process
+  system isn't responding" / "Expo Go isn't responding" ANR dialogs under
+  Metro's dev-mode JS overhead, which limited interactive verification
+  (tapping, toggling, navigating) — this is an emulator-environment
+  performance constraint, not a reproduction of an app defect; static
+  render correctness was confirmed, interaction was not.
+- **Stage 3 (native build, `npx expo run:android`, 30-minute cap):** the
+  **build itself succeeded in 13m 40s** — well inside the cap — generating
+  `android/` via CNG prebuild (gitignored, not committed) and correctly
+  autolinking every native module including
+  `react-native-vector-icons_ionicons`. Gradle auto-provisioned
+  Build-Tools 36/37 and Platform 37 as part of the standard Android
+  Gradle Plugin build (not a separate SDK-component decision made here).
+- **Stage 4/5 — blocked, reported honestly:** after the 14-minute build,
+  the emulator's `system_server`/package service became unresponsive
+  (`adb install` → `Can't find service: package`), consistent with the
+  same resource-contention symptoms Stage 1 already showed. A reboot was
+  attempted and did not recover within a further ~5 minutes; the emulator
+  was terminated rather than continuing indefinitely. **Predictive back,
+  ripple-in-a-dev-build, carousel/swipe-to-remove gesture interaction, and
+  deep-link fallback were not verified on-device** — the APK was never
+  installed. This is an environment constraint (CPU-bound x86_64 emulation
+  with no GPU acceleration available here), not a code-level finding.
+  Deferred to Phase E, where a real device or a properly accelerated
+  emulator should be used.
+
+**Dependency architecture (Workstream E):** `dependency-cruiser@18.9.0`
+installed. `.dependency-cruiser.cjs` defines 4 rules (no-circular,
+ui-not-importing-app-or-features, data-layer-not-depending-on-presentation,
+domain-utils-not-depending-on-app) against the actual `src/` layout and
+`tsConfig`-resolved `@/*` alias — not the full `recommended` preset, to
+avoid noise from checks unrelated to this repo's actual layering. All four
+pass today (regression-prevention, not a fix for an existing violation).
+Detection verified with a temporary bad-import fixture, confirmed caught,
+then deleted before committing — never left in the tree. `npm run arch`
+added, wired into `.github/workflows/ci.yml` between lint and test.
+
+**Internationalization readiness (Workstream F):** `formatPrice` already
+had locale/currency as independent params, cached correctly — no change
+needed. Fixed the wishlist-count pluralization bug above. Stock messages
+("Only N left") are grammatically fine at any count already (no pluralized
+noun). Long-name wrapping (`numberOfLines`, `flexWrap`) was already in
+place from §7e. Scope remains honestly English-only, GBP-only, LTR-only —
+no localization infrastructure added or implied.
+
+**Dependency/Expo hygiene (Workstream G):** removed
+`@tanstack/query-sync-storage-persister`. Bumped `expo` → `~58.1.1` and
+`expo-router` → `~58.0.34` (real published patches, narrowly applied via
+`npx expo install <pkg>@<version>`, not `--fix`). The remaining Expo
+Doctor flag (`react` 19.3.1 vs. expected 19.3.0) was verified via
+`npm view expo@58.1.0 peerDependencies` to be `react: '*'` — Expo doesn't
+pin React beyond a wildcard, so this is a doctor-table lag, not a real
+incompatibility; left as-is, documented rather than silently dismissed.
+
+**Automated verification (this phase, re-run fresh before every commit):**
+`npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **20 suites,
+117/117 passing**, `npm run arch` → **0 violations**, `npx expo-doctor` →
+19/20 (the one documented, benign `react` patch-table lag above).
+
+**Performance (Workstream 12) — measured, not inferred:** `ProductCard`
+has no `React.memo`; both `FlatList`s have no `getItemLayout`/`windowSize`
+tuning. A `React.Profiler`-based test shows the per-product Zustand
+selectors (`useIsWishlisted`) already prevent unnecessary sibling
+re-renders without any memoization — so none was added. `FlatList` tuning
+was not added either: the catalogue's product count is small enough
+(single-digit pages via the mock API) that `getItemLayout`/`windowSize`
+wouldn't currently change anything measurable; revisit if/when the
+catalogue's real data volume grows.
+
+**Deferred, with reasons:** Android on-device interactive verification
+(emulator instability, above — Phase E). `expo-system-ui` warning
+surfaced by native prebuild (`userInterfaceStyle: "automatic"` needs it to
+take effect in a native build) — pre-existing `app.json` config, unrelated
+to any approved workstream here, noted rather than fixed in-band. Full
+Phase F README rewrite, final portfolio screenshots, EAS — all explicitly
+out of scope for this phase, untouched.
+
 ## 10. Prioritised next steps
 
 1. **Done across this session and the ones before it:** D1/D6–D9
@@ -864,23 +1045,33 @@ assets.
    **a follow-up touch-target correction from independent review is also
    complete** (§7f) — every icon/action control now has a real 48×48
    `Pressable`, not hitSlop over a smaller box; native-verified, pushed; PR
-   #2 open as a draft, CI green throughout.
+   #2 open as a draft, CI green throughout. **Phase D.7 final engineering
+   hardening is also complete** (§7g) — IconButton primitive, vector icons,
+   predictive back enabled, dependency-cruiser architecture rules,
+   i18n/dependency hygiene fixes, measured (not inferred) performance
+   evidence; the Android native *build* succeeded, on-device install/launch
+   verification is deferred (emulator instability, not a code issue).
 2. Phase E, when explicitly started: work through §7a's manual-verification
    checklist by hand (the repo owner has said they'll do this personally —
    `Button` danger tone, both gestures, the populated wishlist row, the
    generic product-detail error view), **plus §7e/§7f's items** (the
    price/badge row's `flexWrap` at AX5 on-device, and every icon/action
    control's actual tap interaction — layout was verified, touch was not),
-   plus any new logic Phase E itself surfaces needs tests for.
+   **plus §7g's deferred Android items** (predictive back gesture itself,
+   `IconButton`'s `android_ripple` in a real dev build, carousel/swipe-to-
+   remove gesture interaction on Android, deep-link fallback on Android —
+   use a real device or a properly GPU-accelerated emulator, not the
+   software-rendered AVD this session had available), plus any new logic
+   Phase E itself surfaces needs tests for.
 3. Phase F: recapture screenshots and record the demo video once the Phase
    E manual checklist is actually done, not before — the existing
    `docs/screenshots/` stale captures (still Picsum-era) aren't a priority
    to replace ahead of that. The screenshots from §7b/§7c/§7d/§7e are for
    independent review, not final portfolio screenshots — they're all
    git-excluded, not committed.
-4. If a vector-icon library is ever approved (§7e's `HeartGlyph`/
-   `BackButton` trade-off), that's a small, isolated follow-up — only those
-   two files would need updating, no call sites change.
+4. **Done (§7g):** vector icons approved and implemented —
+   `@react-native-vector-icons/ionicons` via a thin `src/ui/Icon.tsx`
+   wrapper, replacing every Unicode heart/chevron/remove glyph app-wide.
 5. Do not mark PR #2 ready for review, merge it, or start Phase E without
    the repo owner's explicit go-ahead at that specific checkpoint.
 6. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
