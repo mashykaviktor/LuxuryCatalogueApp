@@ -40,10 +40,12 @@ As of this handover: **Stage A is merged** (PR #1, into `main`). **Stage B
 (mobile correctness) and Stage C (Tamagui design-system ownership) are
 complete**, **Stage D's D1/D6–D9 (execution polish) are complete** (§7a),
 **with a post-review corrective pass also complete and approved** (§7b),
-**D2/D3 (photography integration) are complete** (§7d), **and the
-Phase D final targeted visual refinement pass is now also complete**
-(§7e) — all on branch `feat/luxury-refinement`, pushed, with **PR #2 open
-as a draft** against `main`. See §5–§7e for everything needed to resume.
+**D2/D3 (photography integration) are complete** (§7d), **the Phase D
+final targeted visual refinement pass is complete** (§7e), **and a
+follow-up touch-target accessibility correction from independent review is
+also complete** (§7f) — all on branch `feat/luxury-refinement`, pushed,
+with **PR #2 open as a draft** against `main`. See §5–§7f for everything
+needed to resume.
 
 ## 2. Current implementation and architecture
 
@@ -108,27 +110,26 @@ extra config).
 
 - **Branch:** `feat/luxury-refinement`, created from `main` after PR #1
   merged. Clean working tree (`git status` → nothing to commit, re-verified
-  fresh at the end of the Phase D final visual refinement session).
-- **HEAD:** `ccac866` — the last of five commits from the Phase D final
-  targeted visual refinement pass (§7e), immediately after the photography
-  integration checkpoint (§7d).
+  fresh at the end of the Phase D accessibility-correction session).
+- **HEAD:** `32a87e9` — the touch-target correction (§7f), immediately
+  after the Phase D final targeted visual refinement pass (§7e).
 - **Pushed.** `origin/feat/luxury-refinement` exists. **PR #2 is open as a
   draft**: https://github.com/mashykaviktor/LuxuryCatalogueApp/pull/2 —
   "Refine luxury UX, design system and application reliability", targeting
   `main`. Still in draft; do not mark ready for review or merge without
   explicit approval.
 - **PR #1** (`feat/catalogue-app` → `main`): merged 2026-12-04T20:12:43Z.
-- **Remote CI on PR #2's current HEAD (`ccac866`): green**, confirmed via
+- **Remote CI on PR #2's current HEAD (`32a87e9`): green**, confirmed via
   `gh run list --branch feat/luxury-refinement` keyed to that exact commit
   SHA, not assumed.
 - **Local quality gates, re-run fresh at the end of this session:**
-  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **19 suites,
-  107/107 passing** (102 from the photography-integration checkpoint + 5
-  new from the Phase D final visual refinement pass (§7e): 2 in
-  `HeartGlyph.test.tsx`, 2 in `WishlistEmptyState.test.tsx`, 1 new
-  assertion in `index.test.tsx` for the catalogue header row's `flexWrap`
-  at large Dynamic Type). Re-run these yourself before trusting them
-  further into a new session.
+  `npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **20 suites,
+  112/112 passing** (107 from §7e + 5 new from the §7f touch-target
+  correction: `BackButton.test.tsx` plus one each in `ProductCard.test.tsx`,
+  `product/[id].test.tsx`, `index.test.tsx`, and
+  `WishlistEmptyState.test.tsx`, all asserting the rendered `Pressable`'s
+  own 48×48 `style`). Re-run these yourself before trusting them further
+  into a new session.
 - **An independent engineering review of commits `13dfca1`..`6fb3179` (the
   D1/D6–D9 work) found four real issues; all four were fixed in the
   corrective pass (§7b: commits `a47a41b`, `7d3bfb7`, `f552314`,
@@ -790,6 +791,67 @@ at AX5 (code-level fix, not on-device-confirmed), and the `HeartGlyph`/
 `Pressable`'s accessibility props and that `onPress` fires; no real touch
 was exercised on a simulator).
 
+## 7f. Phase D — final accessibility correction (2026-12-05, complete)
+
+An independent code review of §7e's five commits found one concrete issue:
+`HeartGlyph`'s and `BackButton`'s own comments claimed a 28pt visual box +
+8pt `hitSlop` ("effective 44×44") cleared "the platform-recommended
+44pt/48dp minimum" — but 44 isn't 48, and Android's 48dp bar wasn't
+actually met. Nothing else from the review needed changing; fixed in one
+commit (`32a87e9`), pushed, CI green on the final HEAD.
+
+**Fix:** every control the review named — `BackButton`, `ProductCard`'s
+heart overlay, product detail's header heart, the catalogue header's
+wishlist link, and the wishlist empty state's "Browse the edit" action —
+now sizes its own `Pressable` to a real 48×48 (or `minWidth`/`minHeight`
+48 where the content can legitimately grow larger, e.g. the catalogue
+wishlist link at large Dynamic Type) via a plain RN `style` object, not
+`hitSlop` layered over a smaller box. Plain RN style, not a Tamagui token
+prop, so there's no risk of a non-scale number silently snapping (the same
+bug class §7e's own `ccac866` fixed for `minHeight`). `HeartGlyph`'s visual
+chip stays exactly 28pt — only the touch target grew, not the icon's
+appearance.
+
+**ProductCard's heart is absolutely positioned**, so making its `Pressable`
+bigger without repositioning would have shifted the visible chip inward
+(no longer centered on the same spot). Its wrapping `View`'s offset moves
+from `top="8" right="8"` to `top={-2} right={-2}` — half the 20pt size
+difference — so the 28pt chip renders at the exact same on-screen position
+as before. Confirmed by a fresh simulator screenshot
+(`docs/screenshots/final-visual-refinement-2026-12-05/
+10-touch-target-catalogue.png`), pixel-identical to §7e's own catalogue
+capture.
+
+**Regression tests added** (5, all asserting the rendered `Pressable`'s
+own `style`, not just its presence): `BackButton.test.tsx` (new),
+one each in `ProductCard.test.tsx`, `product/[id].test.tsx`,
+`index.test.tsx`, and `WishlistEmptyState.test.tsx`.
+
+**Automated verification:** `npx tsc --noEmit` clean, `npx expo lint`
+clean, `npx jest` → **20 suites, 112/112 passing** (107 from §7e + 5 new).
+Remote CI on PR #2's final HEAD (`32a87e9`): green, confirmed via `gh run
+list` keyed to that exact SHA.
+
+**Native layout sanity check** (iPhone 16 Plus, Expo Go, fresh `npx expo
+start --clear`): catalogue, product detail, and wishlist empty state all
+re-screenshotted — no header overflow, no unwanted card spacing, no
+clipped icons, no overlapping controls; the Metro log showed no new
+Tamagui token-snapping warning this time (confirming the plain-`style`
+approach sidesteps that class of bug entirely, not just this instance of
+it). Screenshots: `09-touch-target-wishlist-empty.png`,
+`10-touch-target-catalogue.png`, `11-touch-target-product-detail.png`
+(same git-excluded directory as §7e). **A static screenshot proves layout,
+not interaction** — no tap was exercised on any control in this session;
+whether each 48×48 region is actually reachable and registers a real touch
+is unverified, same constraint as throughout this project, carried to
+Phase E.
+
+**Phase F note:** final portfolio screenshots must be captured without the
+Expo Go floating developer overlay visible (the blue gear icon present in
+every capture this session and the ones before it) — not yet done in any
+session, since none of these captures were intended as final portfolio
+assets.
+
 ## 10. Prioritised next steps
 
 1. **Done across this session and the ones before it:** D1/D6–D9
@@ -798,15 +860,18 @@ was exercised on a simulator).
    and the seven review screenshots were themselves reviewed and approved
    (§7c); **D2/D3 photography integration is complete** (§7d); **Phase D's
    final targeted visual refinement is complete** (§7e) — both P0 AX5
-   defects fixed and re-verified, icon/pagination/empty-state polish done,
-   native-verified, pushed; PR #2 open as a draft, CI green throughout.
+   defects fixed and re-verified, icon/pagination/empty-state polish done;
+   **a follow-up touch-target correction from independent review is also
+   complete** (§7f) — every icon/action control now has a real 48×48
+   `Pressable`, not hitSlop over a smaller box; native-verified, pushed; PR
+   #2 open as a draft, CI green throughout.
 2. Phase E, when explicitly started: work through §7a's manual-verification
    checklist by hand (the repo owner has said they'll do this personally —
    `Button` danger tone, both gestures, the populated wishlist row, the
-   generic product-detail error view), **plus §7e's two new items** (the
-   price/badge row's `flexWrap` at AX5 on-device, and the heart/back icon
-   chips' actual tap interaction), plus any new logic Phase E itself
-   surfaces needs tests for.
+   generic product-detail error view), **plus §7e/§7f's items** (the
+   price/badge row's `flexWrap` at AX5 on-device, and every icon/action
+   control's actual tap interaction — layout was verified, touch was not),
+   plus any new logic Phase E itself surfaces needs tests for.
 3. Phase F: recapture screenshots and record the demo video once the Phase
    E manual checklist is actually done, not before — the existing
    `docs/screenshots/` stale captures (still Picsum-era) aren't a priority
