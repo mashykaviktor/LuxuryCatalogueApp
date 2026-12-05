@@ -50,7 +50,50 @@ npm run arch       # dependency-cruiser architecture rules
 ```
 
 All four also run in CI on every push/PR — see
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml). Native E2E (Maestro)
+is not part of CI — see below.
+
+## E2E testing (Maestro)
+
+Five flows in [`.maestro/flows/`](.maestro/flows/) drive the real app on a
+simulator/emulator — the one thing Jest/RNTL can't reach: actual gesture
+arbitration (swipe-to-remove vs. the wishlist row's own tap-to-navigate) and
+persistence across a genuine process restart.
+
+**Prerequisites:**
+- [Maestro CLI](https://docs.maestro.dev) (`curl -fsSL "https://get.maestro.mobile.dev" | bash`) —
+  not the unrelated `brew install maestro` cask.
+- Java 17+ with `JAVA_HOME` set.
+- A development build installed on a booted iOS Simulator and/or Android
+  Emulator (`npx expo run:ios` / `npx expo run:android`) — these are
+  `--dev-client` debug builds, so **Metro must be running**
+  (`npx expo start --dev-client`) for the whole session.
+
+**Run everything:**
+```bash
+npm run test:e2e:ios       # iPhone simulator, bundle com.victor-mashyka.LuxuryCatalogueApp
+npm run test:e2e:android   # Android emulator, package com.victormashyka.LuxuryCatalogueApp
+```
+
+**Run one flow** (either platform, substitute the matching `APP_ID`):
+```bash
+maestro test --env APP_ID=com.victor-mashyka.LuxuryCatalogueApp .maestro/flows/03-wishlist-journey.yaml
+```
+
+**State reset:** every flow calls `launchApp: { clearState: true }` as its
+first step, so flows don't depend on each other or on prior runs. The one
+exception is `04-wishlist-persistence.yaml`, which deliberately clears state
+only at the *start*, then does a real `stopApp` + `launchApp` (no
+`clearState`) to prove the wishlist survives an actual process restart, not
+just backgrounding.
+
+**Platform results:** all 5 flows pass on iOS Simulator (iPhone 16/iOS
+18.2), including a real regression this suite caught and fixed (see
+`docs/HANDOVER.md` §7k). Android (Pixel 6 Pro/Android 14, API 34) hit
+genuine emulator infrastructure instability (`system_server` crash,
+ADB/gRPC channel degradation) mid-session — one flow completed and passed
+before that, the other four are authored and selector-verified but not yet
+executed end-to-end; full per-flow/per-platform status in §7k.
 
 ## Architecture
 
@@ -190,7 +233,17 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
   being replaced by the swipe — a screen reader or keyboard user can't
   swipe a row, and the swipe action is marked
   `importantForAccessibility="no-hide-descendants"` so it doesn't duplicate
-  the ✕ button's label as a second, gesture-only-reachable control.
+  the ✕ button's label as a second, gesture-only-reachable control. The
+  row's nav-to-detail control uses gesture-handler's own `LegacyPressable`,
+  not core React Native's `Pressable` — a plain RN `Pressable` nested inside
+  `Swipeable`'s children isn't gesture-handler-aware, so it won the touch via
+  the legacy responder system before the swipe's pan gesture could activate,
+  and a swipe navigated to product detail instead of revealing Remove. Found
+  by Maestro Flow 5 (`docs/HANDOVER.md` §7k), not by hand — Jest can't
+  simulate real gesture arbitration. `LegacyPressable` is marked
+  `@deprecated` in favor of a `Pressable` the library's own source
+  references, but that replacement isn't in this installed v3.3.0's compiled
+  public API, so it's the only one that actually resolves at runtime today.
 - **Query cache persistence is AsyncStorage-backed, not MMKV** —
   [`src/api/persister.ts`](src/api/persister.ts) started as an MMKV/Nitro
   Modules persister (the brief's nice-to-have), and that's what shipped
@@ -223,8 +276,6 @@ data, even though the "backend" here is in-memory fixtures, not a real API.
 
 - A real API layer, with a typed client generated from an OpenAPI spec
   (Orval) instead of hand-written fixtures.
-- A Maestro E2E flow covering the one thing Jest genuinely can't: the
-  carousel's and swipe-to-remove's actual gestures on a real runtime.
 - Checkout, auth, push notifications, a real backend — explicitly out of
   scope (see `docs/BRIEF.md` §3's WON'T list). This is a catalogue/wishlist
   sample, not a commerce app.

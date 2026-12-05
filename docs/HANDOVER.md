@@ -1393,3 +1393,188 @@ merged, not marked ready for review, per this phase's own scope freeze.
 7. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
    remaining from the current date rather than trusting a number copied
    from an earlier draft of this handover.
+
+## 7k. Phase E.9 — native automated E2E testing with Maestro (2026-12-05,
+complete for this round)
+
+Read-only context restoration confirmed branch `feat/luxury-refinement`,
+HEAD `b1f81f0`, working tree clean, in sync with `origin`, PR #2 open/
+draft/mergeable, CI green — then a read-only Maestro feasibility assessment
+(CLI absent; Java 17 and Xcode/CLT already satisfied; an existing dev-client
+build already installed on the booted iPhone 16 simulator; an existing
+debug APK already built for Android) was presented and approved before any
+install or repo change, per this phase's own execution strategy.
+
+**Maestro installed:** `2.13.0`, via the official curl script
+(`get.maestro.mobile.dev`) — **not** `brew install maestro`, which resolves
+to an unrelated cask ("AI agent command center", `runmaestro.ai`); flagged
+in the assessment and avoided.
+
+**Smoke-tested before writing all five flows, per the approved plan:**
+`launchApp: { clearState: true }` does **not** strand the dev client on
+Expo's native launcher screen — it reconnects to Metro automatically (this
+app's dev-client apparently discovers the already-known bundler URL some
+other way than what `clearState` clears) — so no custom reconnection
+strategy was needed, simplifying the original plan. Verified `clearState`
+genuinely clears AsyncStorage, not a no-op: toggled the wishlist to 1 item,
+relaunched with `clearState: true`, confirmed it read back as 0.
+
+**Selector corrections made by inspecting the actual Maestro-visible UI
+hierarchy, not assumed from source reading alone** (the approved plan's own
+instruction): prices render with a trailing `.00` even for whole-pound
+amounts (`£1,890.00`, not `£1,890`) — `formatPrice`'s
+`trailingZeroDisplay: 'stripIfInteger'` (`src/lib/money.ts`) is evidently
+not honoured by this engine/ICU build at runtime, a real, previously-
+unnoticed discrepancy between source intent and on-device behaviour,
+distinct from anything this phase's scope authorized changing. Also: a bare
+string selector is a **full match**, not substring — `"Leather Loafer"`
+alone did not match the card's collapsed `"LUCA FERRAND Leather Loafer,
+£680.00"` label; `.*Leather Loafer.*` does. Flows use product-name-only
+regexes (`.*Structured Shoulder Bag.*`) rather than hardcoded full price
+strings wherever a tap/assert doesn't specifically need the price, per the
+approved correction.
+
+**Carousel assertion uses the existing `accessibilityValue` text (`"Image N
+of total"`)** — no new testID was needed. This is real **state** evidence
+(verified: `"Image 1 of 3"` → swipe → `"Image 2 of 3"`), and by construction
+of `ImageCarousel`'s `onDeactivate` (`goTo`'s `translateX` and
+`activeIndex` are set from the same `next` value computed by `snapIndex`,
+already unit-tested in `snap.test.ts`) the visible track position cannot
+drift from the announced index — but this suite does not independently
+verify the rendered pixel content at that position, only the index/state
+transition; that distinction is stated here rather than overclaimed.
+
+**A real regression was found and fixed — Flow 5
+(`05-wishlist-swipe-independence.yaml`) did exactly the job it was written
+for.** Swiping a wishlist row navigated to product detail instead of
+revealing the Remove action — reproduced consistently (screenshot
+confirmed: the product-detail screen, not the Remove panel, after the
+swipe), at multiple swipe durations, ruling out a synthetic-gesture
+artifact. Root cause, found by reading the actual installed
+`react-native-gesture-handler@3.3.0` source
+(`ReanimatedSwipeable.tsx`): `Swipeable` wraps its `children` in its own
+`GestureDetector`; `WishlistRow`'s nav control was a plain
+`react-native` `Pressable`, which isn't gesture-handler-aware and won the
+touch via the legacy responder system before the swipe's pan gesture could
+activate. This is new as of `b1f81f0` (§7j), which added that Pressable
+without a real device/gesture test existing yet to catch the conflict — the
+exact native-verification gap Flow 5 and this phase were scoped to close.
+
+**Fix** (`src/app/wishlist.tsx`): swapped that one `Pressable` for gesture-
+handler's own `LegacyPressable` (aliased `GestureAwarePressable`), minimal
+and scoped to the one control that conflicted — the Remove `IconButton` and
+the swipe action's own button were untouched. `LegacyPressable` carries an
+`@deprecated` JSDoc tag pointing at a `Pressable` the library's `src/v3`
+references, but that replacement is **not** part of this installed
+version's compiled public API (checked `lib/module/index.js` and
+`lib/typescript/index.d.ts` directly — neither exports it), so
+`LegacyPressable` is the only one that actually resolves at runtime today;
+noted inline and in `README.md` rather than silently used. Verified by
+re-running the exact failing Maestro sequence before and after: before,
+screenshot showed product detail; after, the swipe reveals Remove, Remove
+removes the product and shows the empty state, and a plain tap still
+navigates correctly. `src/__tests__/app/wishlist.test.tsx`'s own
+`react-native-gesture-handler` mock was extended with `LegacyPressable:
+Pressable` (RN's own) so the existing Jest suite keeps passing — these
+tests still can't simulate real gesture arbitration, which is exactly why
+Flow 5 exists.
+
+**Android cold-start timing, a second real (infrastructure-shaped, not
+app-shaped) finding.** The dev-client's bridgeless JS bootstrap on this
+x86_64 emulator — `isMetroRunning()` → `loadJSBundleFromMetro()` →
+`BridgelessReactContext` creation → `"Running main"` — plus the catalogue's
+own simulated API latency, together routinely exceeded `assertVisible`'s
+default timeout on a fresh `launchApp`. Fixed by replacing the first
+content-dependent assertion after each `launchApp` with
+`extendedWaitUntil` (condition-based, `timeout: 30000`) across all five
+flows — not a fixed delay, and harmless on iOS, which resolves near-
+instantly either way.
+
+### Platform execution results
+
+**iOS Simulator (iPhone 16, iOS 18.2)** — primary platform, fully executed,
+both individually and as a batch (`npm run test:e2e:ios`), order-independent:
+
+| Flow | Result |
+|---|---|
+| 01-catalogue-filter | **PASS** |
+| 02-product-detail-carousel | **PASS** |
+| 03-wishlist-journey | **PASS** |
+| 04-wishlist-persistence | **PASS** |
+| 05-wishlist-swipe-independence | **PASS** (after the fix above; **FAIL**, confirmed and screenshotted, before it) |
+
+**Android Emulator (`Pixel_6_Pro_API_VanillaIceCream`, Android 14/API 34)**
+— secondary platform, genuinely unstable this session, independent of
+anything in this diff:
+
+| Flow | Result |
+|---|---|
+| 05-wishlist-swipe-independence | **PASS** (completed during an earlier, still-stable window) |
+| 01-catalogue-filter | **BLOCKED** |
+| 02-product-detail-carousel | **BLOCKED** |
+| 03-wishlist-journey | **BLOCKED** |
+| 04-wishlist-persistence | **BLOCKED** |
+
+The Android `system_server` crashed outright mid-session
+(`DeadSystemException` across multiple system apps in `logcat`, `cmd:
+Can't find service: package`), requiring a full emulator restart (a stale
+`multiinstance.lock` left by the crashed instance also had to be cleared
+for the restart itself to proceed) — confirmed via `logcat`, not guessed.
+After that restart, a real `adb shell pm install` initially raced a
+`StorageManager` that wasn't registered yet (an `NullPointerException` from
+`PackageInstallerService`), and even after package installation and a
+successful app launch (confirmed in `logcat`: `ReactNativeJS: Running
+"main"`), the ADB/gRPC channel between Maestro's driver and the device
+remained unreliable enough that a bare `adb exec-out screencap` hung past
+120s. This matches a previously-documented pattern in this repo (§7j: host
+disk exhaustion causing `system_server` ANRs) in kind, though not in root
+cause — available disk this session was confirmed at ~46 GiB free, not the
+constraint this time. Per this phase's own pre-approved 20-minute
+Android-instability timebox and explicit instruction not to undertake
+another broad infrastructure troubleshooting exercise, investigation
+stopped there rather than continuing to chase the emulator. This is an
+environment limitation, not a code defect: the one flow that did complete
+on Android (05) passed, and nothing observed on Android contradicts the
+iOS results.
+
+### Automated regression results
+
+`npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **21 suites,
+133/133 passing** (unchanged — the fix only swapped an import, no new
+production logic), `npm run arch` → **0 violations**.
+
+### Files changed this phase
+
+`.maestro/flows/01-catalogue-filter.yaml` through
+`05-wishlist-swipe-independence.yaml` (new); `src/app/wishlist.tsx` (the
+`LegacyPressable` fix); `src/__tests__/app/wishlist.test.tsx` (mock update
+for the above); `package.json` (`test:e2e:ios`/`test:e2e:android` scripts);
+`README.md` (E2E section, decisions-and-trade-offs addendum, "what's next"
+bullet removed now it's done); this file.
+
+### Final repository checkpoint (as of §7k)
+
+Branch `feat/luxury-refinement`, HEAD is this commit once pushed, working
+tree clean, in sync with `origin`. PR #2 remains **open, draft** — not
+merged, not marked ready for review, per this phase's own scope freeze. CI
+unchanged (no native E2E job added, per this phase's own instruction — a
+separate opt-in workflow was not requested this round either).
+
+### Phase E.9 handover (for a fresh session — do not start Phase E.10/F here)
+
+1. Android E2E flows 01–04 are authored and selector-verified (confirmed
+   individually against the real UI hierarchy during development) but were
+   not successfully *executed* end-to-end this session due to emulator
+   instability — re-run `npm run test:e2e:android` on a fresh, stable boot
+   before relying on this as Android regression coverage.
+2. Do not re-open the `LegacyPressable` vs. the library's `v3` `Pressable`
+   question without first re-checking the installed package version's
+   compiled exports — this was deliberately verified against the actual
+   `node_modules` build, not assumed from the `@deprecated` tag alone.
+3. Do not undertake another broad Android emulator infrastructure
+   troubleshooting exercise without a specific new trigger — this session's
+   instability was investigated to its documented root causes (`system_server`
+   crash, stale AVD lock, ADB/gRPC channel degradation) within the
+   pre-approved timebox, not abandoned without diagnosis.
+4. Do not start Phase E.10 or Phase F, mark PR #2 ready for review, or merge
+   it without the repo owner's explicit go-ahead.
