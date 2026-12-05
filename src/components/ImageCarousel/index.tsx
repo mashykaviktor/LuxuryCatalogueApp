@@ -29,17 +29,21 @@ function Dot({
 }) {
   const style = useAnimatedStyle(() => {
     const progress = pageWidth.value === 0 ? 0 : -translateX.value / pageWidth.value;
+    // An elongated capsule for the active dot, not opacity alone — a
+    // consistently visible shape difference reads more reliably than a
+    // brightness difference across both themes and display conditions.
+    // Both are plain style interpolations off shared values already driven
+    // elsewhere (the drag gesture, `goTo`'s withSpring) — no new animation
+    // trigger, so this doesn't change reduced-motion behavior.
     return {
-      opacity: interpolate(progress, [index - 1, index, index + 1], [0.3, 1, 0.3], Extrapolation.CLAMP),
+      opacity: interpolate(progress, [index - 1, index, index + 1], [0.35, 1, 0.35], Extrapolation.CLAMP),
+      width: interpolate(progress, [index - 1, index, index + 1], [6, 18, 6], Extrapolation.CLAMP),
     };
   });
 
   return (
     <Animated.View
-      style={[
-        { width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor, marginHorizontal: 3 },
-        style,
-      ]}
+      style={[{ height: 6, borderRadius: 3, backgroundColor: dotColor, marginHorizontal: 3 }, style]}
     />
   );
 }
@@ -164,7 +168,9 @@ export function ImageCarousel({
       </View>
 
       {images.length > 1 ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
+        // marginTop 16, not 8 — separates the pagination from the photo's
+        // lower edge instead of sitting flush against it.
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 16 }}>
           {images.map((_source, index) => (
             <Dot key={index} index={index} translateX={translateX} pageWidth={pageWidthSV} />
           ))}
