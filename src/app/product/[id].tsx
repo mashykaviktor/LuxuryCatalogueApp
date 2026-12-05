@@ -12,10 +12,11 @@ import { resolveProductImages } from '@/assets/productImages';
 import { ErrorState } from '@/components/ErrorState';
 import { ImageCarousel } from '@/components/ImageCarousel';
 import { formatPrice } from '@/lib/money';
-import { navigateBack } from '@/lib/navigation';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 import { Badge } from '@/ui/Badge';
+import { BackButton } from '@/ui/BackButton';
 import { Button } from '@/ui/Button';
+import { HeartGlyph } from '@/ui/HeartGlyph';
 import { LinkText } from '@/ui/LinkText';
 
 // Rendered in every state (loading/error/404/loaded), not just the happy
@@ -31,16 +32,7 @@ function ProductHeader({ insets, right }: { insets: EdgeInsets; right?: ReactNod
       paddingHorizontal="16"
       paddingTop={insets.top + 12}
     >
-      <Pressable
-        onPress={navigateBack}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={8}
-      >
-        <Text fontFamily="body" fontSize="4" color="color">
-          ‹
-        </Text>
-      </Pressable>
+      <BackButton />
       {right}
     </View>
   );
@@ -123,9 +115,7 @@ export default function ProductDetail() {
             accessibilityState={{ selected: wishlisted }}
             hitSlop={8}
           >
-            <Text fontSize="4" color={wishlisted ? 'accent' : 'colorMuted'}>
-              {wishlisted ? '♥' : '♡'}
-            </Text>
+            <HeartGlyph filled={wishlisted} />
           </Pressable>
         }
       />
@@ -142,7 +132,7 @@ export default function ProductDetail() {
           <Text fontFamily="heading" fontSize="3" color="color">
             {product.name}
           </Text>
-          <View flexDirection="row" alignItems="center" gap="8" marginTop="8">
+          <View flexDirection="row" flexWrap="wrap" alignItems="center" gap="8" marginTop="8">
             <Text fontFamily="body" fontSize="3" color="color">
               {formatPrice(product.priceMinor)}
             </Text>

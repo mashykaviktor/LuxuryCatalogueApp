@@ -9,6 +9,7 @@ import type { Product } from '@/api/schema';
 import { resolveProductImages } from '@/assets/productImages';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 import { Badge } from '@/ui/Badge';
+import { HeartGlyph } from '@/ui/HeartGlyph';
 
 export function ProductCard({ product }: { product: Product }) {
   const wishlisted = useIsWishlisted(product.id);
@@ -62,7 +63,7 @@ export function ProductCard({ product }: { product: Product }) {
             <Text marginTop="4" fontFamily="body" fontSize="3" color="color" numberOfLines={2}>
               {product.name}
             </Text>
-            <View marginTop="4" flexDirection="row" alignItems="center" gap="8">
+            <View marginTop="4" flexDirection="row" flexWrap="wrap" alignItems="center" gap="8">
               <Text fontFamily="body" fontSize="3" color="color">
                 {formatPrice(product.priceMinor)}
               </Text>
@@ -89,22 +90,7 @@ export function ProductCard({ product }: { product: Product }) {
           accessibilityState={{ selected: wishlisted }}
           hitSlop={8}
         >
-          {/* This sits on top of a photo, not the themed background, so it
-              needs a fixed-contrast scrim rather than a theme color — a
-              dark-mode `backgroundStrong` (near-black) would be nearly
-              invisible against most product photography. */}
-          <View
-            width="24"
-            height="24"
-            borderRadius="pill"
-            backgroundColor="rgba(0,0,0,0.35)"
-            alignItems="center"
-            justifyContent="center"
-          >
-            <Text fontSize="4" color={wishlisted ? 'accent' : 'white'}>
-              {wishlisted ? '♥' : '♡'}
-            </Text>
-          </View>
+          <HeartGlyph filled={wishlisted} />
         </Pressable>
       </View>
     </View>
