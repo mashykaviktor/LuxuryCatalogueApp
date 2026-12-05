@@ -1,0 +1,32 @@
+import { Text, View } from '@tamagui/core';
+import { Pressable } from 'react-native';
+
+import { LinkText } from '@/ui/LinkText';
+
+export function WishlistEmptyState({ onBrowse }: { onBrowse: () => void }) {
+  return (
+    <View alignItems="center" gap="16" paddingVertical="32" paddingHorizontal="32">
+      {/* Decorative only — the heading below already says everything a
+          screen reader needs; exposing this glyph too would announce the
+          same "empty wishlist" idea twice with no extra information. */}
+      <Text
+        fontFamily="heading"
+        fontSize="5"
+        color="colorMuted"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        ♡
+      </Text>
+      <Text fontFamily="heading" fontSize="3" color="color" textAlign="center">
+        Your wishlist is empty
+      </Text>
+      <Text fontFamily="body" fontSize="2" color="colorMuted" textAlign="center">
+        Save the pieces you love.
+      </Text>
+      <Pressable onPress={onBrowse} accessibilityRole="button" accessibilityLabel="Browse the edit">
+        <LinkText label="Browse the edit" />
+      </Pressable>
+    </View>
+  );
+}

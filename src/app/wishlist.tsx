@@ -9,12 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProducts } from '@/api/queries';
 import type { Product } from '@/api/schema';
 import { resolveProductImages } from '@/assets/productImages';
-import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
+import { WishlistEmptyState } from '@/components/WishlistEmptyState';
 import { formatPrice } from '@/lib/money';
-import { navigateBack } from '@/lib/navigation';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
+import { BackButton } from '@/ui/BackButton';
 
 const dangerColor = config.tokens.color.error.val;
 const SWIPE_ACTION_WIDTH = 88;
@@ -132,16 +132,7 @@ export default function Wishlist() {
         paddingTop={insets.top + 12}
         paddingBottom="16"
       >
-        <Pressable
-          onPress={navigateBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={8}
-        >
-          <Text fontFamily="body" fontSize="4" color="color">
-            ‹
-          </Text>
-        </Pressable>
+        <BackButton />
         <Text fontFamily="heading" fontSize="4" color="color">
           Wishlist
         </Text>
@@ -159,11 +150,7 @@ export default function Wishlist() {
         </View>
       ) : ids.length === 0 ? (
         <View flex={1} alignItems="center" justifyContent="center">
-          <EmptyState
-            message="Your wishlist is empty"
-            actionLabel="Browse the edit"
-            onAction={() => router.push('/')}
-          />
+          <WishlistEmptyState onBrowse={() => router.push('/')} />
         </View>
       ) : (
         <FlatList
