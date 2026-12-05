@@ -19,11 +19,10 @@ jest.mock('react-native-gesture-handler', () => {
   };
 });
 
-const images = [
-  'https://picsum.photos/seed/a/800/1000',
-  'https://picsum.photos/seed/b/800/1000',
-  'https://picsum.photos/seed/c/800/1000',
-];
+// Plain numeric stand-ins for require()'d asset module ids — the accessible
+// action tests below never inspect the images themselves, only the
+// carousel's own accessibility wiring.
+const images = [1, 2, 3];
 
 test('the increment accessibility action advances the announced image', async () => {
   await render(<ImageCarousel images={images} label="Field Watch" />);

@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 
 import { ApiProvider, productKeys } from '@/api/queries';
-import { createCatalogueApi } from '@/api/client';
+import { createCatalogueApi, type CatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
@@ -67,6 +67,13 @@ beforeEach(() => {
   useWishlistStore.setState({ ids: [] });
 });
 
+test('has an accessible back control, matching the product-detail pattern', async () => {
+  const { unmount } = await renderWishlist();
+
+  expect(screen.getByRole('button', { name: 'Back' })).toBeOnTheScreen();
+  await unmount();
+});
+
 test('shows the empty state when nothing is wishlisted', async () => {
   const { unmount } = await renderWishlist();
 
@@ -102,6 +109,58 @@ test('shows an error state instead of a silent empty list when the fetch fails',
   await unmount();
 });
 
+test('a failed background refetch keeps showing already-cached wishlist items, not a blocking error', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  queryClient.setQueryData(productKeys.list(), fixtures);
+  const alwaysFailingApi: CatalogueApi = {
+    getProducts: () => Promise.reject(new Error('network blip')),
+    getProduct: () => Promise.reject(new Error('network blip')),
+  };
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <QueryClientProvider client={queryClient}>
+            <ApiProvider api={alwaysFailingApi}>{children}</ApiProvider>
+          </QueryClientProvider>
+        </TamaguiProvider>
+      </GestureHandlerRootView>
+    );
+  }
+
+  await render(<Wishlist />, { wrapper: Wrapper });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+
+  await waitFor(() => {
+    expect(queryClient.getQueryState(productKeys.list())?.status).toBe('error');
+  });
+
+  expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen();
+  expect(screen.queryByText('Something went wrong.')).not.toBeOnTheScreen();
+});
+
+test('renders a bundled local image, not a remote URI, for a populated wishlist row', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen());
+
+  // See product/[id].test.tsx for why this checks for the absence of a
+  // `uri` field rather than a specific type — proves wiring, not that an
+  // image actually decodes on a device.
+  expect(screen.getByTestId('wishlist-row-image').props.source).not.toEqual(
+    expect.objectContaining({ uri: expect.any(String) }),
+  );
+
+  await unmount();
+});
+
 test('removing an item updates both the list and the store', async () => {
   useWishlistStore.setState({ ids: [fixtures[0]!.id] });
   const { unmount } = await renderWishlist();
@@ -114,5 +173,20 @@ test('removing an item updates both the list and the store', async () => {
 
   expect(screen.queryByText(fixtures[0]!.name)).not.toBeOnTheScreen();
   expect(useWishlistStore.getState().ids).toEqual([]);
+  await unmount();
+});
+
+test('the row Remove control has a real 48×48 touch target, not just hitSlop', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen());
+
+  const removeButton = screen.getByRole('button', {
+    name: `Remove ${fixtures[0]!.name} from wishlist`,
+  });
+  expect(removeButton.props.style).toMatchObject({ width: 48, height: 48 });
+  expect(removeButton.props.hitSlop).toBeUndefined();
+
   await unmount();
 });

@@ -24,5 +24,8 @@ jobs:
       - name: Lint
         run: npx expo lint
 
+      - name: Architecture
+        run: npm run arch
+
       - name: Test
         run: npx jest

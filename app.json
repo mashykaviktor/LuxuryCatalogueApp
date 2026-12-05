@@ -18,7 +18,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true,
+      "package": "com.victormashyka.LuxuryCatalogueApp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -26,7 +27,8 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-image"
+      "expo-image",
+      "@react-native-vector-icons/ionicons"
     ]
   }
 }
