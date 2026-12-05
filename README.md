@@ -45,10 +45,11 @@ older Node otherwise).
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
-npx jest           # 82 tests
+npx jest           # 20 suites, 117 tests
+npm run arch       # dependency-cruiser architecture rules
 ```
 
-All three also run in CI on every push/PR — see
+All four also run in CI on every push/PR — see
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Architecture
