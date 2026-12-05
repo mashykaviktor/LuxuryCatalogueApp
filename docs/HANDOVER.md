@@ -1566,7 +1566,11 @@ separate opt-in workflow was not requested this round either).
    individually against the real UI hierarchy during development) but were
    not successfully *executed* end-to-end this session due to emulator
    instability — re-run `npm run test:e2e:android` on a fresh, stable boot
-   before relying on this as Android regression coverage.
+   before relying on this as Android regression coverage. This specifically
+   means the wishlist navigation round trip (Flow 3) and the §8 native
+   system-back checks (Maestro's `back` command against the Android
+   predictive-back regression from §7h) were never actually attempted on
+   Android this session — not run-and-failed, simply not reached.
 2. Do not re-open the `LegacyPressable` vs. the library's `v3` `Pressable`
    question without first re-checking the installed package version's
    compiled exports — this was deliberately verified against the actual
