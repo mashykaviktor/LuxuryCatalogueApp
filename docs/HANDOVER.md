@@ -1025,13 +1025,134 @@ was not added either: the catalogue's product count is small enough
 wouldn't currently change anything measurable; revisit if/when the
 catalogue's real data volume grows.
 
-**Deferred, with reasons:** Android on-device interactive verification
-(emulator instability, above — Phase E). `expo-system-ui` warning
-surfaced by native prebuild (`userInterfaceStyle: "automatic"` needs it to
-take effect in a native build) — pre-existing `app.json` config, unrelated
-to any approved workstream here, noted rather than fixed in-band. Full
-Phase F README rewrite, final portfolio screenshots, EAS — all explicitly
-out of scope for this phase, untouched.
+**Deferred, with reasons:** Full Phase F README rewrite, final portfolio
+screenshots, EAS — all explicitly out of scope for this phase, untouched.
+(The Android on-device verification and `expo-system-ui` items noted here
+previously are resolved in §7h below — see there for the actual findings
+rather than this placeholder.)
+
+## 7h. Phase E — native QA, compatibility investigation, and an Android
+navigation defect found and fixed (2026-12-05, in progress)
+
+Read-only context restoration first (branch/HEAD/PR/CI all confirmed
+consistent with this document, no stale claims found), then a timeboxed
+engineering re-review (~20 min, not a repeat of the full D.7 audit): the
+`ProductCard` heart's `top={-2} right={-2}` offset math checks out against
+the 16px grid gutter (`columnWrapperStyle` in `src/app/index.tsx`) — a 2px
+overflow can't reach a neighbouring card's hit area by code inspection
+alone, though actual corner-tap resolution needed on-device confirmation
+(see below). The touch-target doc claim (48 satisfies both iOS's 44pt and
+Android's 48dp) was already accurate after §7f/§7g's own correction — no
+further fix needed. The Profiler re-render test (§7g) was re-checked and
+does assert a real behavioural split, not a vacuous pass.
+
+**React/Expo Doctor, re-verified with evidence, not re-asserted:**
+installed `react@19.3.1` vs. Expo SDK 58's `bundledNativeModules.json`
+pinning `19.3.0` exactly. React Native's own `peerDependencies` declares
+`react: ^19.3.0`, which `19.3.1` satisfies under semver (patch-level, no
+breaking surface by definition). Confirms the existing §7g conclusion
+independently — left alone.
+
+**`expo-system-ui` / `userInterfaceStyle: "automatic"`, resolved precisely
+against the fetched SDK 58 docs (not recalled from memory, per `AGENTS.md`):**
+the package is required for `userInterfaceStyle` to take effect **on
+Android only** — the docs state this explicitly for the Android-scoped
+config and explicitly omit it for the iOS-scoped one. This app's actual
+light/dark switching (`src/app/_layout.tsx`) is 100% JS-driven via RN's
+`useColorScheme()` → Tamagui theme + `expo-status-bar style="auto"`,
+independent of this native Android config lock on either platform —
+verified visually on both iOS (simulator) and Android (emulator, via
+`adb shell cmd uimode night yes`), both switched cleanly with no hardcoded
+light-mode colours bleeding through. Since existing functionality doesn't
+require it, `expo-system-ui` was **not installed**; the prior vague note
+above is superseded by this precise one.
+
+**iOS native QA (iPhone 16 simulator):** fixed a stale CocoaPods lockfile
+(`ExpoModulesCore`/`ExpoModulesWorklets` drift from the pre-D.7 cached
+build) via a clean `pod install`, built and installed a fresh dev client
+reflecting current `HEAD`. Cold launch: no red screen, catalogue renders
+with real photos/prices/badges, dark theme verified. Dynamic Type at the
+largest accessibility size (`accessibility-extra-extra-extra-large` via
+`simctl ui content_size`) applies correctly — but only after a **fresh
+relaunch**, not live on an already-running JS instance; a one-time iOS
+trait-collection nuance, not a text-scaling defect. Initial viewports (
+catalogue, product detail) show no clipping at AX5; the sticky CTA is
+fully visible. Deep-linking genuinely requires a human tap on iOS's
+system "Open in app?" confirmation — confirmed this is a hard automation
+boundary, not worked around.
+
+**Owner-performed Manual QA Session 1 (iOS, all 17 steps passed):** deep
+link resolution + back fallback, independent `ProductCard` navigation vs.
+wishlist heart (including the corner-tap edge case flagged above),
+category filters, carousel swipe/pagination/boundaries, vertical scroll
+without gesture conflict, wishlist screen swipe-to-remove and explicit
+Remove, empty-state transition, and — critically — wishlist persistence
+confirmed after a **genuine app termination and relaunch**, not Fast
+Refresh. No defects found. Recorded as owner-performed manual native
+verification, not automated.
+
+**Android native QA — and a real, reproduced, fixed defect.** Android's
+`adb shell input tap/swipe` and `keyevent` are already-installed
+platform-tools (not new automation software), so unlike iOS this session
+could drive real gesture verification directly: cold launch (clean,
+Ionicons render correctly, wishlist state correctly isolated from iOS's),
+heart-tap/card-tap independence, category filters, carousel swipe through
+all three images each direction with correct boundary behaviour, wishlist
+screen with explicit-remove and the empty-state transition, and automatic
+dark theme via `cmd uimode night yes`.
+
+While testing back navigation, found that a **single back action — via
+either the hardware back key or an edge-swipe gesture, reproduced twice
+independently from a clean force-stopped launch — skipped the catalogue
+screen entirely and exited straight to the Android home screen**, instead
+of returning to the screen directly underneath in the stack. Root cause,
+confirmed by reading the code (no custom `BackHandler` anywhere in
+`src/app/`): `android:enableOnBackInvokedCallback="true"` in the generated
+manifest, produced by `app.json`'s `predictiveBackGestureEnabled: true`
+(added in §7g, commit `d6b4873`) — the new Android predictive-back
+callback model wasn't being correctly intercepted by react-native-screens
+(`4.30.1`) before falling through to the Activity finishing itself. This
+is exactly what §7g's own text warned about ("attempted for real, not
+assumed clean") — on actual test, it didn't just lack the animation, it
+broke ordinary back navigation, a core journey.
+
+**Fix (commit `0cf3b7c`):** `predictiveBackGestureEnabled` set to `false`
+in `app.json`; `android/` regenerated via `npx expo prebuild --platform
+android --clean` (never hand-edited, per `AGENTS.md`) — confirmed the
+manifest now reads `enableOnBackInvokedCallback="false"`. Rebuilt via
+`npx expo run:android` (one transient NDK/clang-18 internal compiler
+crash on the first attempt, building `react-native-reanimated`'s native
+code — a known class of toolchain flakiness on this machine per earlier
+sessions' emulator notes, not caused by this change; the identical build
+succeeded on retry). **Verified fixed** by repeating the exact original
+reproduction from a clean launch, independently via both the hardware
+back key and the edge-swipe gesture: catalogue → product detail → single
+back → now correctly returns to the catalogue, confirmed twice. Regression
+checks also passed post-fix: catalogue ⇄ wishlist back (both directions),
+wishlist explicit-remove and empty-state transition, and the carousel
+swipe gesture (still works, unaffected by this manifest-only change). A
+direct product deep link with **no** prior in-app history correctly exits
+to Home on back — this is standard Android convention for an app with no
+synthesized parent stack, not a defect, and is distinct from the bug above
+where an existing, just-visited screen was wrongly skipped.
+
+**Trade-off, stated plainly:** predictive back's gesture *animation* was
+enabled in §7g as native polish; it is now disabled because it broke
+ordinary one-level back navigation under test. Reliable navigation takes
+priority. Predictive-back support is a known, documented limitation and a
+candidate for future work once the react-native-screens/
+`OnBackInvokedCallback` integration issue is actually understood — not to
+be claimed as working in the README or the MILE alignment matrix.
+
+**Not verified this session (static-screenshot methods can't establish
+these):** Android's `android_ripple` visual feedback and haptics — both
+need either a video capture or a physical device/human observer, neither
+available here.
+
+**Automated verification after the fix:** `npx tsc --noEmit` clean,
+`npx expo lint` clean, `npx jest` → 20 suites, 117/117 passing, `npm run
+arch` → 0 violations. Commit `0cf3b7c` pushed to `feat/luxury-refinement`;
+CI confirmed green keyed to that exact SHA via `gh run view`.
 
 ## 10. Prioritised next steps
 
@@ -1049,20 +1170,21 @@ out of scope for this phase, untouched.
    hardening is also complete** (§7g) — IconButton primitive, vector icons,
    predictive back enabled, dependency-cruiser architecture rules,
    i18n/dependency hygiene fixes, measured (not inferred) performance
-   evidence; the Android native *build* succeeded, on-device install/launch
-   verification is deferred (emulator instability, not a code issue).
-2. Phase E, when explicitly started: work through §7a's manual-verification
-   checklist by hand (the repo owner has said they'll do this personally —
-   `Button` danger tone, both gestures, the populated wishlist row, the
-   generic product-detail error view), **plus §7e/§7f's items** (the
-   price/badge row's `flexWrap` at AX5 on-device, and every icon/action
-   control's actual tap interaction — layout was verified, touch was not),
-   **plus §7g's deferred Android items** (predictive back gesture itself,
-   `IconButton`'s `android_ripple` in a real dev build, carousel/swipe-to-
-   remove gesture interaction on Android, deep-link fallback on Android —
-   use a real device or a properly GPU-accelerated emulator, not the
-   software-rendered AVD this session had available), plus any new logic
-   Phase E itself surfaces needs tests for.
+   evidence. **Phase E native QA is substantially complete (§7h)** —
+   Manual QA Session 1 on iOS passed all 17 steps (owner-performed); on
+   Android, cold launch, navigation independence, category filters,
+   carousel gestures, wishlist explicit-remove/empty-state, and automatic
+   dark theme are all verified via `adb input`/`keyevent`; a real
+   predictive-back navigation defect was found, root-caused, fixed, and
+   re-verified (commit `0cf3b7c`, CI green).
+2. Phase E remaining: Dynamic Type/accessibility beyond AX5's initial
+   viewport (full-screen scroll reachability on iOS, VoiceOver/TalkBack
+   actual behaviour), reduced-motion behaviour (no `simctl` equivalent to
+   toggle it without a touch), `Button` danger tone, Android
+   `android_ripple` visual feedback and haptics (need a video capture or a
+   physical device — static screenshots can't establish these), and any
+   new logic this phase surfaces needs tests for. See §7h for exactly
+   what's resolved vs. still open.
 3. Phase F: recapture screenshots and record the demo video once the Phase
    E manual checklist is actually done, not before — the existing
    `docs/screenshots/` stale captures (still Picsum-era) aren't a priority
