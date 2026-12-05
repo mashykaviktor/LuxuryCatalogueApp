@@ -1756,3 +1756,49 @@ are regenerated/gitignored, not committed.
    relying on it as coverage, same standing note as §7k left.
 3. Do not start Phase F, mark PR #2 ready for review, or merge it without
    the repo owner's explicit go-ahead.
+
+## 7m. Phase E.10 follow-up — motion design refinement (2026-12-05, JS-only,
+complete)
+
+Owner review judged the original ~520ms transition too rushed and, after
+reviewing Apple HIG, Android splash-screen guidance, and Material Motion,
+selected a more deliberate 1500ms choreography as an intentional brand
+decision, not a technical requirement.
+
+**`src/components/StartupBrand.tsx`**: replaced the two named constants with
+three — `DECORATION_MS = 550`, `BRAND_HOLD_MS = 500`, `EXIT_MS = 450` — and
+inserted the hold as an added delay before the overlay's own fade-out
+(`withDelay(DECORATION_MS + BRAND_HOLD_MS, withTiming(...))`), still pure
+Reanimated sequencing, no JS timers. Everything else (readiness signal,
+once-per-process guard, reduced-motion bypass, accessibility exclusion,
+navigation/providers) is unchanged from §7l.
+
+**Verified, not assumed:** reran the full Jest suite with the new durations
+before touching anything else — all 5 `StartupBrand` tests and the full
+138-test suite still pass in ~8s, confirming Reanimated's non-native/web
+test driver here doesn't block on real wall-clock time (so the 3x duration
+increase carries no flakiness risk for these `waitFor`-based assertions).
+Then rebooted the iOS Simulator (previously shut down at the end of §7l) and
+captured a fresh cold-launch screenshot burst — no native rebuild needed, a
+JS-only change — which caught the completed composition mid-hold: wordmark,
+gold divider, and "THE CURATED EDIT" subtitle all visible together, matching
+the intended choreography.
+
+### Automated regression results
+
+`npx tsc --noEmit` clean, `npx expo lint` clean, `npx jest` → **22 suites,
+138/138 passing** (unchanged counts — only the two duration constants and
+the delay expression changed, no new test surface), `npm run arch` → **0
+violations**.
+
+### Files changed this round
+
+`src/components/StartupBrand.tsx` (timing constants + hold delay); this
+file. No `app.json`/dependency/native changes — confirmed no native rebuild
+was required or performed.
+
+### Scope notes
+
+Android was not reopened this round, per the owner's explicit instruction —
+§7l's documented Metro-bridge stall stands as-is. PR #2 remains open, draft,
+not merged.

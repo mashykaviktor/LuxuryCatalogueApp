@@ -26,8 +26,13 @@ export function resetStartupBrandForTests() {
 }
 
 const DIVIDER_WIDTH = '32';
-const DECORATION_MS = 260;
-const EXIT_MS = 260;
+// A deliberate brand-presentation choice (Apple HIG / Material Motion /
+// Android splash-screen guidance reviewed), not a technical loading
+// requirement — BRAND_HOLD_MS holds the completed composition on screen
+// before it exits, once decoration has finished revealing.
+const DECORATION_MS = 550;
+const BRAND_HOLD_MS = 500;
+const EXIT_MS = 450;
 
 /**
  * Brand overlay shown once per cold start, over the already-mounted app.
@@ -81,7 +86,7 @@ export function StartupBrand() {
       decorationOpacity.value = withTiming(1, { duration: DECORATION_MS, easing: Easing.out(Easing.cubic) });
       decorationTranslateY.value = withTiming(0, { duration: DECORATION_MS, easing: Easing.out(Easing.cubic) });
       overlayOpacity.value = withDelay(
-        DECORATION_MS,
+        DECORATION_MS + BRAND_HOLD_MS,
         withTiming(0, { duration: EXIT_MS, easing: Easing.inOut(Easing.cubic) }, (finished) => {
           if (finished) scheduleOnRN(finish);
         }),
