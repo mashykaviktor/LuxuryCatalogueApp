@@ -81,7 +81,12 @@ function CatalogueHeader({
               `accessibilityRole` wherever both are set, so setting
               "button" here would just be a dead, contradictory prop. */}
           <Pressable accessibilityLabel={`Wishlist, ${wishlistCount} items`} hitSlop={8}>
-            <View flexDirection="row" alignItems="center" gap="4" minHeight="28">
+            {/* minHeight as a raw number, not a token string — 28 isn't on
+                the space/size scale (0/4/8/12/16/20/24/32/48), and a
+                quoted "28" silently snaps to the nearest token (24)
+                instead of erroring, which would quietly undersize the
+                touch target below the 44pt combined with hitSlop={8}. */}
+            <View flexDirection="row" alignItems="center" gap="4" minHeight={28}>
               <Text fontFamily="body" fontSize="3" color="color" maxFontSizeMultiplier={1.3}>
                 ♡
               </Text>
