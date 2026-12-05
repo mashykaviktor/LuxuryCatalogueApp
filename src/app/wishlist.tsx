@@ -3,6 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
+// `LegacyPressable` is `@deprecated` in favor of a `Pressable` the library's
+// own source references, but that replacement isn't actually part of this
+// installed v3.3.0's compiled public API (checked lib/module/index.js) —
+// `LegacyPressable` is the only one that resolves at runtime today.
+import { LegacyPressable as GestureAwarePressable } from 'react-native-gesture-handler';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,8 +83,14 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
         {/* A sibling of the Remove IconButton below, not a parent — same
             independent-controls shape as ProductCard's own navigation
             Pressable, so a tap here can never swallow or be swallowed by
-            Remove's touch handling. */}
-        <Pressable
+            Remove's touch handling. Uses gesture-handler's own Pressable
+            (not RN's core one, which Swipeable's own children are already
+            wrapped in via its internal GestureDetector) — a plain RN
+            Pressable here wins the touch via the legacy responder system
+            before Swipeable's pan gesture can recognize a drag, so a swipe
+            across this row misfired as a tap and navigated instead of
+            revealing Remove (caught by Maestro Flow 5, confirmed on-device). */}
+        <GestureAwarePressable
           onPress={() => router.push(`/product/${product.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${product.brand} ${product.name}, ${formatPrice(product.priceMinor)}`}
@@ -110,7 +121,7 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
               </View>
             </View>
           )}
-        </Pressable>
+        </GestureAwarePressable>
         {/* Swiping is the SHOULD-scope addition; this stays as the
             accessible, non-gesture way to do the same thing — a screen
             reader or keyboard user can't swipe a row. */}

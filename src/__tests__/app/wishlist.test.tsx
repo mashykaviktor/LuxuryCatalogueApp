@@ -26,10 +26,14 @@ jest.mock('expo-router', () => ({
 // deliberately-throwing web stub just from being imported — same issue
 // worked around in product/[id].test.tsx and ImageCarousel/index.test.tsx.
 jest.mock('react-native-gesture-handler', () => {
-  const { View } = jest.requireActual('react-native');
+  const { Pressable, View } = jest.requireActual('react-native');
   return {
     GestureHandlerRootView: View,
     GestureDetector: ({ children }: { children: ReactNode }) => children,
+    // WishlistRow's nav control: RN's own Pressable is a faithful stand-in
+    // here since these tests don't exercise real native gesture arbitration
+    // (see the comment above) — only the on-device Maestro suite does.
+    LegacyPressable: Pressable,
   };
 });
 
