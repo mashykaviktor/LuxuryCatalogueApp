@@ -10,6 +10,7 @@ import { resolveProductImages } from '@/assets/productImages';
 import { useIsWishlisted, useWishlistStore } from '@/store/wishlist';
 import { Badge } from '@/ui/Badge';
 import { HeartGlyph } from '@/ui/HeartGlyph';
+import { IconButton } from '@/ui/IconButton';
 
 export function ProductCard({ product }: { product: Product }) {
   const wishlisted = useIsWishlisted(product.id);
@@ -83,20 +84,18 @@ export function ProductCard({ product }: { product: Product }) {
           right pull in by half the size difference ((48-28)/2) so the
           glyph's on-screen position is unchanged from before. */}
       <View position="absolute" top={-2} right={-2}>
-        <Pressable
+        <IconButton
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             toggle(product.id);
           }}
-          accessibilityRole="button"
           accessibilityLabel={`${wishlisted ? 'Remove' : 'Add'} ${product.name} ${
             wishlisted ? 'from' : 'to'
           } wishlist`}
           accessibilityState={{ selected: wishlisted }}
-          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
         >
           <HeartGlyph filled={wishlisted} />
-        </Pressable>
+        </IconButton>
       </View>
     </View>
   );

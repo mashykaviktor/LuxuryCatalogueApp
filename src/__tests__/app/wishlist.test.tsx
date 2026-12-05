@@ -175,3 +175,18 @@ test('removing an item updates both the list and the store', async () => {
   expect(useWishlistStore.getState().ids).toEqual([]);
   await unmount();
 });
+
+test('the row Remove control has a real 48×48 touch target, not just hitSlop', async () => {
+  useWishlistStore.setState({ ids: [fixtures[0]!.id] });
+  const { unmount } = await renderWishlist();
+
+  await waitFor(() => expect(screen.getByText(fixtures[0]!.name)).toBeOnTheScreen());
+
+  const removeButton = screen.getByRole('button', {
+    name: `Remove ${fixtures[0]!.name} from wishlist`,
+  });
+  expect(removeButton.props.style).toMatchObject({ width: 48, height: 48 });
+  expect(removeButton.props.hitSlop).toBeUndefined();
+
+  await unmount();
+});

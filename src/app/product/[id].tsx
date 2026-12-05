@@ -2,7 +2,7 @@ import { Text, View } from '@tamagui/core';
 import * as Haptics from 'expo-haptics';
 import { Link, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ import { Badge } from '@/ui/Badge';
 import { BackButton } from '@/ui/BackButton';
 import { Button } from '@/ui/Button';
 import { HeartGlyph } from '@/ui/HeartGlyph';
+import { IconButton } from '@/ui/IconButton';
 import { LinkText } from '@/ui/LinkText';
 
 // Rendered in every state (loading/error/404/loaded), not just the happy
@@ -108,15 +109,15 @@ export default function ProductDetail() {
       <ProductHeader
         insets={insets}
         right={
-          <Pressable
+          <IconButton
             onPress={handleToggle}
-            accessibilityRole="button"
-            accessibilityLabel="Wishlist"
+            accessibilityLabel={`${wishlisted ? 'Remove' : 'Add'} ${product.name} ${
+              wishlisted ? 'from' : 'to'
+            } wishlist`}
             accessibilityState={{ selected: wishlisted }}
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
           >
             <HeartGlyph filled={wishlisted} />
-          </Pressable>
+          </IconButton>
         }
       />
 

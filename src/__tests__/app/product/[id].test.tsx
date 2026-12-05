@@ -8,8 +8,13 @@ import { ApiProvider, productKeys } from '@/api/queries';
 import { createCatalogueApi, type CatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
 import { config } from '@/theme/tamagui.config';
+import { useWishlistStore } from '@/store/wishlist';
 
 import ProductDetail from '@/app/product/[id]';
+
+beforeEach(() => {
+  useWishlistStore.setState({ ids: [] });
+});
 
 let mockId = fixtures[0]!.id;
 
@@ -73,12 +78,25 @@ test('renders from the list cache with no loading state visible', async () => {
   await unmount();
 });
 
-test('the header wishlist toggle has a 48×48 touch target', async () => {
+test('the header wishlist toggle has a real 48×48 touch target and a dynamic accessible label', async () => {
   mockId = fixtures[0]!.id;
   const { unmount } = await renderProductDetail({ seedListCache: true });
 
-  const heart = screen.getByRole('button', { name: 'Wishlist' });
+  const heart = screen.getByRole('button', { name: `Add ${fixtures[0]!.name} to wishlist` });
+  expect(heart.props.accessibilityState).toMatchObject({ selected: false });
   expect(heart.props.style).toMatchObject({ width: 48, height: 48 });
+
+  await fireEvent.press(heart);
+  await waitFor(() => {
+    expect(
+      screen.getByRole('button', { name: `Remove ${fixtures[0]!.name} from wishlist` }),
+    ).toBeOnTheScreen();
+  });
+  expect(
+    screen.getByRole('button', { name: `Remove ${fixtures[0]!.name} from wishlist` }).props
+      .accessibilityState,
+  ).toMatchObject({ selected: true });
+
   await unmount();
 });
 

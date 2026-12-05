@@ -1,4 +1,5 @@
 import { Text, View } from '@tamagui/core';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
@@ -15,6 +16,7 @@ import { formatPrice } from '@/lib/money';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 import { BackButton } from '@/ui/BackButton';
+import { IconButton } from '@/ui/IconButton';
 
 const dangerColor = config.tokens.color.error.val;
 const SWIPE_ACTION_WIDTH = 88;
@@ -93,16 +95,17 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
         {/* Swiping is the SHOULD-scope addition; this stays as the
             accessible, non-gesture way to do the same thing — a screen
             reader or keyboard user can't swipe a row. */}
-        <Pressable
-          onPress={onRemove}
-          accessibilityRole="button"
+        <IconButton
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onRemove();
+          }}
           accessibilityLabel={`Remove ${product.name} from wishlist`}
-          hitSlop={8}
         >
           <Text fontSize="3" color="colorMuted">
             ✕
           </Text>
-        </Pressable>
+        </IconButton>
       </View>
     </Swipeable>
   );
