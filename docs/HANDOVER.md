@@ -1154,6 +1154,105 @@ available here.
 arch` → 0 violations. Commit `0cf3b7c` pushed to `feat/luxury-refinement`;
 CI confirmed green keyed to that exact SHA via `gh run view`.
 
+## 7i. Phase E — final closure, acceptance matrix, and MILE alignment
+(2026-12-05, complete for this round)
+
+**Owner-performed Manual QA Session 2 (iOS, Dynamic Type/VoiceOver/Reduced
+Motion):** steps 1–7 and 9 **PASS** (AX5 full-screen scroll reachability on
+catalogue, detail, and wishlist; sticky CTA stays reachable; VoiceOver
+announces every control meaningfully with decorative images excluded;
+selected category pill announces its selected state). Steps 8 and 10–12
+**NOT TESTED** — carousel VoiceOver swipe-equivalent actions, and Reduced
+Motion's actual effect on the carousel transition — by the owner's explicit
+decision to end accessibility testing here, not because anything failed.
+
+**Final non-accessibility check (timeboxed):** `Button`'s `danger` tone
+(`src/ui/Button.tsx`) uses the semantic `danger` Tamagui token for its fill,
+not a hardcoded value, and has dedicated contrast coverage in
+`contrast.test.ts` ("danger button label (white) on the danger fill"). Real
+on-device visual confirmation also exists: the wishlist row's swipe-reveal
+action (captured on Android during §7h) **is** a live instance of this
+exact tone — red fill, white "REMOVE" label — rendering correctly, not a
+hypothetical.
+
+### Phase E acceptance matrix
+
+| Scenario | iOS | Android |
+|---|---|---|
+| Cold launch, no red screen | PASS (sim, owner+agent) | PASS (emulator, agent) |
+| Catalogue render/filter/badges | PASS | PASS |
+| ProductCard nav vs. wishlist independence | PASS (incl. corner-tap edge case) | PASS |
+| Carousel swipe/pagination/boundaries | PASS (owner) | PASS (agent, `adb input`) |
+| Wishlist sync across screens | PASS | PASS |
+| Wishlist swipe-to-remove | PASS (owner) | PASS (agent) |
+| Wishlist explicit Remove + empty state | PASS | PASS |
+| Wishlist persistence, genuine restart | PASS (owner) | PASS (agent) |
+| Deep link resolution | PASS (owner, after system dialog) | PASS (agent, no dialog) |
+| Back fallback, no prior history | PASS — exits cleanly to Home/springboard (correct platform convention) | PASS — same |
+| Back navigation, existing screen underneath | PASS (fixed this phase, was FAIL) | PASS (fixed this phase, was FAIL) |
+| Light/dark theme, no hardcoded colours | PASS | PASS |
+| Dynamic Type AX5, no clipping | PASS (owner) | NOT TESTED |
+| VoiceOver labels/roles/selected-state | PASS (owner) | NOT TESTED (TalkBack) |
+| VoiceOver carousel gesture-alternative | NOT TESTED | N/A this round |
+| Reduced Motion behaviour | NOT TESTED | N/A this round |
+| Android ripple / haptics | N/A | BLOCKED — needs video capture or physical device, neither available |
+| Generic product-detail error + retry | BLOCKED | BLOCKED |
+| Cached data during background refetch failure | BLOCKED | BLOCKED |
+| Query-cache restoration without network | NOT TESTED | BLOCKED this attempt — Debug build's bundle itself needs network, confounds the test; needs a Release build |
+| `Button` danger tone | PASS — token-driven, contrast-tested, seen live on Android | — |
+
+BLOCKED items share one root cause: `createCatalogueApi`/`ApiProvider`
+(`src/api/client.ts`, `src/api/queries.tsx`) has no production-reachable
+failure-injection switch — only a test-only `ApiProvider` override used in
+Jest. Per this phase's own rule ("do not introduce permanent debug
+controls"), no workaround was added. This is a real, articulable gap for
+Phase E.8 or Phase F to decide on, not a silent omission.
+
+### MILE alignment matrix (evidence-based, against the actual JD)
+
+| Area | Status | Evidence |
+|---|---|---|
+| Tamagui design system ownership | Demonstrated | Token architecture, `Button`/`IconButton`/`Badge` variants, `MIN_TOUCH_TARGET` single-sourced, light/dark themes verified on-device both platforms. Web platform not targeted — scope decision, stated honestly. |
+| Gesture-driven UX, carousel | Demonstrated | Reanimated/Gesture Handler carousel, verified swiping/pagination/boundaries on real iOS and Android runtimes this phase. |
+| Haptics | Partially demonstrated | `Haptics.impactAsync` wired on wishlist toggles; not a first-class "timing/intensity" system as the JD's bar implies. |
+| Re-render discipline (Zustand) | Demonstrated | Per-product selectors measured via `React.Profiler`, not inferred (§7g). |
+| React Compiler, Redux | Deliberately outside scope | Explicit project decision — no checklist-driven adoption without a real need. |
+| TanStack Query v5 + persistence | Demonstrated | `react-query-persist-client`, buster-based cache invalidation, `gcTime` matched to persist `maxAge` — real, considered logic, not boilerplate. |
+| Orval codegen, MMKV | Deliberately outside scope | No real backend to codegen against; MMKV considered and rejected in §7g's dependency hygiene pass. |
+| Stripe / Apple Pay / Google Pay | Deliberately outside scope | No commerce backend — explicitly excluded this phase. |
+| Native modules / JSI / Fabric, debugging native-layer issues | Demonstrated | This phase's own native QA work **is** direct evidence: resolved a stale CocoaPods lockfile conflict, diagnosed and worked around an NDK/clang-18 compiler crash, and found/root-caused/fixed a real `OnBackInvokedCallback`/react-native-screens integration defect by reading the generated manifest and the library versions — not guessed. |
+| Android polish to iOS's standard | Partially demonstrated | Predictive back was attempted, found to **break core navigation** under real on-device test, and was correctly reverted rather than shipped half-working — itself a demonstration of the judgment the JD asks for ("know the difference between code that works and code that's right"). Ripple, edge-to-edge, and type rendering remain unverified this round. |
+| Dependency-graph tooling (dependency-cruiser) | Demonstrated | Directly named in the JD; wired into CI, verified to actually catch violations (§7g), re-run clean this phase. |
+| EAS build pipeline, OTA | Deliberately outside scope | No EAS project configured — out of scope for a sample this size. |
+| Storybook | Deliberately outside scope | Explicitly excluded by this phase's own rules. |
+| Testing discipline | Demonstrated | 117 RNTL/Jest tests, role/label queries (not testID), a measured re-render test, contrast test for the danger tone. No Appium/WebdriverIO — listed only as a JD bonus, not a requirement. |
+| Expo/EAS prebuild lifecycle, diagnosing build failures | Demonstrated | This phase's own troubleshooting — stale `Podfile.lock`, `expo prebuild --clean` regenerating the manifest correctly, diagnosing a transient NDK crash — is real, first-hand evidence, not a claim. |
+| Bonus: analytics, Branch, push, Appium | Not demonstrated | Out of scope; not claimed. |
+
+### Final repository checkpoint
+
+Branch `feat/luxury-refinement`, HEAD will be this commit once pushed,
+working tree clean, in sync with `origin`. PR #2 remains **open, draft**.
+CI green on every commit through `f34758d`; confirm the final SHA's run
+separately after this commit lands.
+
+### Phase E.8 handover (for a fresh session — do not start here)
+
+1. **Wishlist item navigation to Product Detail** — tapping a wishlist row
+   currently does nothing beyond the swipe/remove actions; add navigation
+   to the matching product detail screen.
+2. **DevDigest reviewer test-quality findings** — targeted test-quality
+   improvements flagged separately from this phase's own work; scope them
+   from that review's actual findings, not from memory.
+3. Resolve or consciously accept as a documented limitation: the
+   BLOCKED items above (API error-injection for QA, offline cache-restore
+   testing — likely needs a Release build), VoiceOver carousel gesture
+   alternative, Reduced Motion actual behaviour, Android ripple/haptics,
+   TalkBack.
+4. Do **not** reopen the predictive-back investigation without new
+   evidence — it was found broken, fixed, and documented as a deliberate
+   trade-off this phase.
+
 ## 10. Prioritised next steps
 
 1. **Done across this session and the ones before it:** D1/D6–D9
@@ -1177,25 +1276,29 @@ CI confirmed green keyed to that exact SHA via `gh run view`.
    dark theme are all verified via `adb input`/`keyevent`; a real
    predictive-back navigation defect was found, root-caused, fixed, and
    re-verified (commit `0cf3b7c`, CI green).
-2. Phase E remaining: Dynamic Type/accessibility beyond AX5's initial
-   viewport (full-screen scroll reachability on iOS, VoiceOver/TalkBack
-   actual behaviour), reduced-motion behaviour (no `simctl` equivalent to
-   toggle it without a touch), `Button` danger tone, Android
-   `android_ripple` visual feedback and haptics (need a video capture or a
-   physical device — static screenshots can't establish these), and any
-   new logic this phase surfaces needs tests for. See §7h for exactly
-   what's resolved vs. still open.
-3. Phase F: recapture screenshots and record the demo video once the Phase
-   E manual checklist is actually done, not before — the existing
-   `docs/screenshots/` stale captures (still Picsum-era) aren't a priority
-   to replace ahead of that. The screenshots from §7b/§7c/§7d/§7e are for
-   independent review, not final portfolio screenshots — they're all
-   git-excluded, not committed.
-4. **Done (§7g):** vector icons approved and implemented —
+2. **Phase E is closed for this round (§7i)** — full acceptance matrix and
+   MILE alignment matrix recorded there. Owner-performed Manual QA Session
+   2 passed what it tested (Dynamic Type AX5 reachability, VoiceOver
+   labels/roles); the owner stopped accessibility testing deliberately
+   before the carousel VoiceOver action and Reduced Motion checks, not
+   because anything failed. Remaining gaps (Android ripple/haptics,
+   TalkBack, generic-error/offline states blocked by no production-reachable
+   failure injection) are Phase E.8/F decisions, not silent omissions —
+   see §7i's handover list.
+3. **Phase E.8 next** (fresh session): wishlist-row → product-detail
+   navigation, and the DevDigest reviewer's test-quality findings. Do not
+   start Phase E.9 (optional animated splash) or Phase F before this.
+4. Phase F: recapture screenshots and record the demo video once Phase E.8
+   is done, not before — the existing `docs/screenshots/` stale captures
+   (still Picsum-era) aren't a priority to replace ahead of that. The
+   screenshots from §7b/§7c/§7d/§7e are for independent review, not final
+   portfolio screenshots — they're all git-excluded, not committed.
+5. **Done (§7g):** vector icons approved and implemented —
    `@react-native-vector-icons/ionicons` via a thin `src/ui/Icon.tsx`
    wrapper, replacing every Unicode heart/chevron/remove glyph app-wide.
-5. Do not mark PR #2 ready for review, merge it, or start Phase E without
-   the repo owner's explicit go-ahead at that specific checkpoint.
-6. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
+6. Do not mark PR #2 ready for review, merge it, or start Phase E.8, E.9,
+   or Phase F without the repo owner's explicit go-ahead at that specific
+   checkpoint.
+7. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
    remaining from the current date rather than trusting a number copied
    from an earlier draft of this handover.
