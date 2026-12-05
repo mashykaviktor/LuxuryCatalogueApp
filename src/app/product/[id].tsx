@@ -113,7 +113,7 @@ export default function ProductDetail() {
             accessibilityRole="button"
             accessibilityLabel="Wishlist"
             accessibilityState={{ selected: wishlisted }}
-            hitSlop={8}
+            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
           >
             <HeartGlyph filled={wishlisted} />
           </Pressable>

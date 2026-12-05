@@ -80,13 +80,16 @@ function CatalogueHeader({
               own `role="link"` onto this Pressable, which wins over
               `accessibilityRole` wherever both are set, so setting
               "button" here would just be a dead, contradictory prop. */}
-          <Pressable accessibilityLabel={`Wishlist, ${wishlistCount} items`} hitSlop={8}>
-            {/* minHeight as a raw number, not a token string — 28 isn't on
-                the space/size scale (0/4/8/12/16/20/24/32/48), and a
-                quoted "28" silently snaps to the nearest token (24)
-                instead of erroring, which would quietly undersize the
-                touch target below the 44pt combined with hitSlop={8}. */}
-            <View flexDirection="row" alignItems="center" gap="4" minHeight={28}>
+          <Pressable
+            accessibilityLabel={`Wishlist, ${wishlistCount} items`}
+            // A real 48×48 minimum via plain RN style (not a Tamagui token
+            // prop, so there's no risk of a non-scale number silently
+            // snapping to the nearest token — the bug a hitSlop-based
+            // approach here previously had) rather than relying on hitSlop
+            // to reach the touch-target minimum from a smaller visual row.
+            style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <View flexDirection="row" alignItems="center" gap="4">
               <Text fontFamily="body" fontSize="3" color="color" maxFontSizeMultiplier={1.3}>
                 ♡
               </Text>

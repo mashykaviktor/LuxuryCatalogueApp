@@ -25,6 +25,13 @@ test('shows the heading, supporting copy, and the browse action', async () => {
   expect(onBrowse).toHaveBeenCalledTimes(1);
 });
 
+test('the browse action has a 48×48 minimum touch target', async () => {
+  await render(<WishlistEmptyState onBrowse={() => {}} />, { wrapper: Wrapper });
+
+  const browse = screen.getByRole('button', { name: 'Browse the edit' });
+  expect(browse.props.style).toMatchObject({ minWidth: 48, minHeight: 48 });
+});
+
 test('the decorative heart glyph is hidden from the accessibility tree', async () => {
   await render(<WishlistEmptyState onBrowse={() => {}} />, { wrapper: Wrapper });
 

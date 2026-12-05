@@ -24,7 +24,15 @@ export function WishlistEmptyState({ onBrowse }: { onBrowse: () => void }) {
       <Text fontFamily="body" fontSize="2" color="colorMuted" textAlign="center">
         Save the pieces you love.
       </Text>
-      <Pressable onPress={onBrowse} accessibilityRole="button" accessibilityLabel="Browse the edit">
+      <Pressable
+        onPress={onBrowse}
+        accessibilityRole="button"
+        accessibilityLabel="Browse the edit"
+        // The text itself renders well under 48pt tall — a real minimum via
+        // style (not hitSlop) gives it the same touch target the icon
+        // controls get, without changing its visible size or position.
+        style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+      >
         <LinkText label="Browse the edit" />
       </Pressable>
     </View>

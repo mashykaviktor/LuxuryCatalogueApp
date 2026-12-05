@@ -77,7 +77,12 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </Pressable>
 
-      <View position="absolute" top="8" right="8">
+      {/* Offset -2/-2, not 8/8: the Pressable below is a real 48×48 touch
+          target (not the 28pt visual chip + hitSlop), so its box is
+          centered on the same point the 28pt chip used to occupy — top/
+          right pull in by half the size difference ((48-28)/2) so the
+          glyph's on-screen position is unchanged from before. */}
+      <View position="absolute" top={-2} right={-2}>
         <Pressable
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -88,7 +93,7 @@ export function ProductCard({ product }: { product: Product }) {
             wishlisted ? 'from' : 'to'
           } wishlist`}
           accessibilityState={{ selected: wishlisted }}
-          hitSlop={8}
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
         >
           <HeartGlyph filled={wishlisted} />
         </Pressable>

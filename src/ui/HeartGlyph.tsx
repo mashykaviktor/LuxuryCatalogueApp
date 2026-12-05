@@ -3,8 +3,9 @@ import { Text, View } from '@tamagui/core';
 // Shared, presentational only — callers keep their own Pressable, onPress,
 // haptics and accessibility props; this just renders the chip consistently
 // wherever a wishlist heart appears (ProductCard's overlay, product
-// detail's header). Fixed 28pt box; combined with each caller's 8pt
-// hitSlop this clears the 44pt/48dp minimum touch target.
+// detail's header). Fixed 28pt visual box — purely cosmetic. The actual
+// 48×48 touch target is provided by each caller's own Pressable sizing
+// (not by this component, and not by hitSlop alone).
 const SIZE = 28;
 
 export function HeartGlyph({ filled }: { filled: boolean }) {

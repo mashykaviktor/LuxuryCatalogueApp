@@ -73,6 +73,15 @@ test('renders from the list cache with no loading state visible', async () => {
   await unmount();
 });
 
+test('the header wishlist toggle has a 48×48 touch target', async () => {
+  mockId = fixtures[0]!.id;
+  const { unmount } = await renderProductDetail({ seedListCache: true });
+
+  const heart = screen.getByRole('button', { name: 'Wishlist' });
+  expect(heart.props.style).toMatchObject({ width: 48, height: 48 });
+  await unmount();
+});
+
 test('the wishlist button toggles its label', async () => {
   mockId = fixtures[0]!.id;
   const { unmount } = await renderProductDetail({ seedListCache: true });

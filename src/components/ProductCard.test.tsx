@@ -95,6 +95,14 @@ test('tapping the card navigates to the product, leaving the wishlist state unto
   expect(useWishlistStore.getState().ids).toEqual([]);
 });
 
+test('the wishlist heart has a 48×48 touch target, not just a smaller box plus hitSlop', async () => {
+  const product = fixtures[0]!;
+  await render(<ProductCard product={product} />, { wrapper: Wrapper });
+
+  const heart = screen.getByRole('button', { name: `Add ${product.name} to wishlist` });
+  expect(heart.props.style).toMatchObject({ width: 48, height: 48 });
+});
+
 test('renders a bundled local image, not a remote URI, for every product', async () => {
   // A require()'d local asset is a number in a real Metro bundle, or
   // jest-expo's own asset-mock object under test — neither carries a `uri`

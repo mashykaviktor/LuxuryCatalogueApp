@@ -126,3 +126,14 @@ test('the wordmark/wishlist header row wraps instead of clipping the wishlist co
   const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items$/ });
   expect(wishlistControl.parent?.props.style).toMatchObject({ flexWrap: 'wrap' });
 });
+
+test('the catalogue wishlist control has a 48×48 minimum touch target', async () => {
+  await renderCatalogue();
+
+  await waitFor(() => {
+    expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
+  });
+
+  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items$/ });
+  expect(wishlistControl.props.style).toMatchObject({ minWidth: 48, minHeight: 48 });
+});
