@@ -1,4 +1,4 @@
-import { Text, View } from '@tamagui/core';
+import { Text, View, useTheme } from '@tamagui/core';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -16,6 +16,7 @@ import { formatPrice } from '@/lib/money';
 import { config } from '@/theme/tamagui.config';
 import { useWishlistStore } from '@/store/wishlist';
 import { BackButton } from '@/ui/BackButton';
+import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 
 const dangerColor = config.tokens.color.error.val;
@@ -64,6 +65,8 @@ function RemoveSwipeAction({
 }
 
 function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => void }) {
+  const theme = useTheme();
+
   return (
     <Swipeable
       renderRightActions={(_progress, translation) => (
@@ -102,9 +105,7 @@ function WishlistRow({ product, onRemove }: { product: Product; onRemove: () => 
           }}
           accessibilityLabel={`Remove ${product.name} from wishlist`}
         >
-          <Text fontSize="3" color="colorMuted">
-            ✕
-          </Text>
+          <Icon name="close" size={16} color={theme.colorMuted.val} />
         </IconButton>
       </View>
     </Swipeable>

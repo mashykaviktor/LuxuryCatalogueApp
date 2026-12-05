@@ -1,4 +1,4 @@
-import { Text, View } from '@tamagui/core';
+import { Text, View, useTheme } from '@tamagui/core';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView } from 'react-native';
@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { ProductCard } from '@/components/ProductCard';
 import { MIN_TOUCH_TARGET } from '@/theme/tamagui.config';
 import { Chip } from '@/ui/Chip';
+import { Icon } from '@/ui/Icon';
 import { useWishlistCount } from '@/store/wishlist';
 
 const FILTERS: { label: string; value: Category | undefined }[] = [
@@ -38,6 +39,8 @@ function CatalogueHeader({
   category: Category | undefined;
   onSelectCategory: (category: Category | undefined) => void;
 }) {
+  const theme = useTheme();
+
   return (
     <View>
       <View
@@ -96,9 +99,7 @@ function CatalogueHeader({
             }}
           >
             <View flexDirection="row" alignItems="center" gap="4">
-              <Text fontFamily="body" fontSize="3" color="color" maxFontSizeMultiplier={1.3}>
-                ♡
-              </Text>
+              <Icon name="heart-outline" size={16} color={theme.color.val} />
               <Text fontFamily="body" fontSize="2" color="color">
                 {wishlistCount}
               </Text>

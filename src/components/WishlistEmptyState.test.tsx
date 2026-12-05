@@ -1,3 +1,4 @@
+import glyphMap from '@react-native-vector-icons/ionicons/glyphmaps/Ionicons.json';
 import { TamaguiProvider } from '@tamagui/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -5,6 +6,11 @@ import type { ReactNode } from 'react';
 import { config } from '@/theme/tamagui.config';
 
 import { WishlistEmptyState } from './WishlistEmptyState';
+
+// An Ionicons glyph renders as the font's actual private-use codepoint, not
+// the Unicode ♡ character — resolved from the same public glyphmap the icon
+// itself reads from.
+const heartOutlineGlyph = String.fromCodePoint((glyphMap as Record<string, number>)['heart-outline']!);
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
@@ -38,7 +44,7 @@ test('the decorative heart glyph is hidden from the accessibility tree', async (
   // getByText excludes inaccessible elements by default — this is exactly
   // the property under test, so it has to opt back in to find the glyph at
   // all before asserting it's actually marked hidden.
-  const glyph = screen.getByText('♡', { includeHiddenElements: true });
+  const glyph = screen.getByText(heartOutlineGlyph, { includeHiddenElements: true });
   expect(glyph.props.accessibilityElementsHidden).toBe(true);
   expect(glyph.props.importantForAccessibility).toBe('no-hide-descendants');
 });

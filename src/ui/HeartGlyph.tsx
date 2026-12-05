@@ -1,4 +1,6 @@
-import { Text, View } from '@tamagui/core';
+import { View, useTheme } from '@tamagui/core';
+
+import { Icon } from '@/ui/Icon';
 
 // Shared, presentational only — callers keep their own Pressable, onPress,
 // haptics and accessibility props; this just renders the chip consistently
@@ -9,6 +11,8 @@ import { Text, View } from '@tamagui/core';
 const SIZE = 28;
 
 export function HeartGlyph({ filled }: { filled: boolean }) {
+  const theme = useTheme();
+
   return (
     <View
       width={SIZE}
@@ -28,9 +32,11 @@ export function HeartGlyph({ filled }: { filled: boolean }) {
           `accent` comment for the same pairing, already used for the
           Members badge glyph) — this isn't body text, so 4.5:1 doesn't
           apply. */}
-      <Text fontSize="3" color={filled ? 'accent' : 'color'} maxFontSizeMultiplier={1.3}>
-        {filled ? '♥' : '♡'}
-      </Text>
+      <Icon
+        name={filled ? 'heart' : 'heart-outline'}
+        size={16}
+        color={filled ? theme.accent.val : theme.color.val}
+      />
     </View>
   );
 }
