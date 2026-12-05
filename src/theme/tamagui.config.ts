@@ -29,7 +29,14 @@ const color = {
   errorText: '#B76767', // error lightened for dark-theme danger text (4.58:1 on ink, vs error's own 2.48:1)
 };
 
-const scale = { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, 48: 48 };
+// Authoritative source for the minimum interactive touch target (Apple HIG /
+// Material both specify 48pt/dp). Consumers that need a real Pressable
+// hitbox import this directly rather than going through the token scale,
+// which avoids the token-snapping bug where a non-scale number silently
+// rounds to the nearest token.
+export const MIN_TOUCH_TARGET = 48;
+
+const scale = { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, [MIN_TOUCH_TARGET]: MIN_TOUCH_TARGET };
 const radius = { 0: 0, 4: 4, 8: 8, 12: 12, pill: 999 };
 const zIndex = { 0: 0, 1: 1, 2: 2 };
 

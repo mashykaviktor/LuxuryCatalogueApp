@@ -11,6 +11,7 @@ import { CatalogueSkeleton } from '@/components/CatalogueSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { ProductCard } from '@/components/ProductCard';
+import { MIN_TOUCH_TARGET } from '@/theme/tamagui.config';
 import { Chip } from '@/ui/Chip';
 import { useWishlistCount } from '@/store/wishlist';
 
@@ -81,13 +82,18 @@ function CatalogueHeader({
               `accessibilityRole` wherever both are set, so setting
               "button" here would just be a dead, contradictory prop. */}
           <Pressable
-            accessibilityLabel={`Wishlist, ${wishlistCount} items`}
+            accessibilityLabel={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
             // A real 48×48 minimum via plain RN style (not a Tamagui token
             // prop, so there's no risk of a non-scale number silently
             // snapping to the nearest token — the bug a hitSlop-based
             // approach here previously had) rather than relying on hitSlop
             // to reach the touch-target minimum from a smaller visual row.
-            style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+            style={{
+              minWidth: MIN_TOUCH_TARGET,
+              minHeight: MIN_TOUCH_TARGET,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
             <View flexDirection="row" alignItems="center" gap="4">
               <Text fontFamily="body" fontSize="3" color="color" maxFontSizeMultiplier={1.3}>

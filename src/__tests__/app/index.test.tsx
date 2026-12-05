@@ -6,9 +6,14 @@ import type { ReactNode } from 'react';
 import { ApiProvider, productKeys } from '@/api/queries';
 import { createCatalogueApi, type CatalogueApi } from '@/api/client';
 import { fixtures } from '@/api/fixtures';
-import { config } from '@/theme/tamagui.config';
+import { config, MIN_TOUCH_TARGET } from '@/theme/tamagui.config';
+import { useWishlistStore } from '@/store/wishlist';
 
 import Catalogue from '@/app/index';
+
+beforeEach(() => {
+  useWishlistStore.setState({ ids: [] });
+});
 
 async function renderCatalogue(products: unknown = fixtures) {
   const queryClient = new QueryClient({
@@ -122,8 +127,10 @@ test('the wordmark/wishlist header row wraps instead of clipping the wishlist co
   // Link's `asChild` forwards its own `role="link"` onto the Pressable
   // alongside the `accessibilityRole="button"` set explicitly below — RNTL
   // resolves the element's role from that `role` prop, not
-  // `accessibilityRole`, when both are present.
-  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items$/ });
+  // `accessibilityRole`, when both are present. `items?` (not `items`)
+  // because the exact wording is covered separately below — this test only
+  // cares about wrap behavior.
+  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items?$/ });
   expect(wishlistControl.parent?.props.style).toMatchObject({ flexWrap: 'wrap' });
 });
 
@@ -134,6 +141,23 @@ test('the catalogue wishlist control has a 48×48 minimum touch target', async (
     expect(screen.getByLabelText(fixtures[0]!.brand, { exact: false })).toBeOnTheScreen();
   });
 
-  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items$/ });
-  expect(wishlistControl.props.style).toMatchObject({ minWidth: 48, minHeight: 48 });
+  const wishlistControl = screen.getByRole('link', { name: /^Wishlist, \d+ items?$/ });
+  expect(wishlistControl.props.style).toMatchObject({
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+  });
+});
+
+test.each([
+  [0, 'Wishlist, 0 items'],
+  [1, 'Wishlist, 1 item'],
+  [2, 'Wishlist, 2 items'],
+])('the wishlist count label is grammatically correct for %i item(s)', async (count, label) => {
+  useWishlistStore.setState({ ids: fixtures.slice(0, count).map((product) => product.id) });
+  const { unmount } = await renderCatalogue();
+
+  await waitFor(() => {
+    expect(screen.getByRole('link', { name: label })).toBeOnTheScreen();
+  });
+  await unmount();
 });
