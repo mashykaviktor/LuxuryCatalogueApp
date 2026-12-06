@@ -30,7 +30,7 @@ every verification actually performed — is in
 ## Demo & Screenshots
 
 <a href="docs/media/maison-demo.mp4">
-  <img src="docs/screenshots/01-splash-light.png" width="240" alt="Watch the demo video">
+  <img src="docs/media/maison-demo.gif" width="240" alt="MAISON app demo">
 </a>
 
 **[▶ Watch the demo](docs/media/maison-demo.mp4)** — 53 seconds, real app on
