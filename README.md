@@ -2,18 +2,20 @@
 
 ![CI](https://github.com/mashykaviktor/LuxuryCatalogueApp/actions/workflows/ci.yml/badge.svg)
 
-A small, polished React Native code sample built for senior/lead React
-Native roles — first target: **MILE**, a members-only luxury commerce app.
+An independently initiated personal portfolio project: a small, polished
+React Native catalogue app inspired by quiet-luxury editorial commerce.
 MAISON is a catalogue-and-wishlist app, not a commerce app: browse a curated
 catalogue, filter by category, open a product with a gesture-driven image
 carousel, and manage a wishlist that survives an app restart. There is no
-checkout, no account, and no real backend — see Scope below.
+checkout, no account, and no real backend — see Scope below. It explores
+cross-platform design systems, gesture-driven interaction, persisted client
+state, typed API boundaries, and native mobile behavior under test.
 
 Built with Expo Router, Tamagui, TanStack Query, Zustand, Reanimated +
 Gesture Handler, and Zod, with 138 automated tests and a green CI pipeline.
-The full spec this was built against is [`docs/BRIEF.md`](docs/BRIEF.md);
-the complete, unabridged development log — every phase, every defect found
-and fixed, every verification actually performed — is in
+The project's own brief is [`docs/BRIEF.md`](docs/BRIEF.md); the complete,
+unabridged development log — every phase, every defect found and fixed,
+every verification actually performed — is in
 [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ### Scope
@@ -27,13 +29,29 @@ and fixed, every verification actually performed — is in
 
 ## Demo & Screenshots
 
-Not included yet. The screenshots that shipped earlier in this repo's
-history predate the product-photography integration, the final visual
-refinement pass, and the animated splash screen, so they no longer reflect
-the current build — shipping them here would be showing a stale app.
-Real screenshots and a short capture are planned for a follow-up pass once
-the current build is reviewed, not included in this documentation-only
-change.
+<a href="docs/media/maison-demo.mp4">
+  <img src="docs/screenshots/01-splash-light.png" width="240" alt="Watch the demo video">
+</a>
+
+**[▶ Watch the demo](docs/media/maison-demo.mp4)** — 53 seconds, real app on
+an iPhone 16 Simulator (iOS 18.2): cold launch and splash, catalogue
+browsing and category filtering, product detail and carousel, wishlist, and
+dark mode.
+
+Screenshots below are from the same build, captured via Maestro driving the
+real app — not mockups.
+
+| Catalogue (light) | Catalogue (dark) |
+|---|---|
+| ![Catalogue, light theme](docs/screenshots/02-catalogue-light.png) | ![Catalogue, dark theme](docs/screenshots/03-catalogue-dark.png) |
+
+| Product detail (light) | Wishlist, populated |
+|---|---|
+| ![Product detail with carousel](docs/screenshots/04-product-detail-light.png) | ![Populated wishlist with three saved products](docs/screenshots/06-wishlist-populated.png) |
+
+More captures — the animated startup composition, a category filter applied,
+dark-mode product detail, and the empty wishlist state — are in
+[`docs/screenshots/`](docs/screenshots/).
 
 All nine products and their brands are **fictional**, and their product
 photography (`assets/products/`) is **AI-generated** — not real brand or
@@ -50,10 +68,11 @@ stock photography. The manifest and generation prompts are in
   client state (wishlist ids) lives only in Zustand, enforced at the
   persistence boundary (`partialize`) and verified against what actually
   lands in `AsyncStorage`, not just assumed from config.
-- **One real gesture, built correctly.** The product carousel's snap/
-  rubber-band math is a pure, unit-tested worklet with no React or gesture
-  dependency; the carousel's pagination dots share the same animated value
-  as the image track, so dragging never triggers a React re-render.
+- **Gesture-driven carousel, with the math kept testable.** The product
+  carousel's snap/rubber-band math is a pure, unit-tested worklet with no
+  React or gesture dependency; the carousel's pagination dots share the same
+  animated value as the image track, so dragging never triggers a React
+  re-render.
 - **A hand-authored Tamagui design system** — tokens and both themes
   (`background`, `color`, `accent`, …) are custom to this brief, not the
   default preset, with `styled()` + typed variants instead of components
@@ -77,10 +96,11 @@ stock photography. The manifest and generation prompts are in
 
 | Library | Why |
 |---|---|
-| **Expo + Expo Router** | File-based routing and Continuous Native Generation (no hand-edited `ios/`/`android/`) — matches MILE's stated stack and keeps native config in `app.json`, reviewable like any other file. |
+| **React Native** | The target platform for this sample — native iOS/Android rendering and gesture handling, not a WebView wrapper. |
+| **Expo + Expo Router** | File-based routing and Continuous Native Generation (no hand-edited `ios/`/`android/`) — keeps native config in `app.json`, reviewable like any other file. |
 | **TypeScript (strict, `noUncheckedIndexedAccess`)** | Catches the specific class of bug an array/object-index lookup silently produces (`undefined` typed as present) — relevant here since product lookups by id go through exactly that. |
 | **Tamagui v3** | Hand-authored tokens and themes instead of a default preset, so `light`/`dark` expose the same semantic keys and no screen reaches for a raw hex value. |
-| **TanStack Query v5** | Server-state caching, retry policy, and `placeholderData` seeding (product detail opens from the already-cached list, never a spinner) without hand-rolled cache logic. |
+| **TanStack Query v5** | Server-state caching, retry policy, and `placeholderData` seeding — product detail renders immediately from the already-cached list item when one exists, instead of a hand-rolled cache lookup. |
 | **Zustand** | The wishlist is a handful of ids with a toggle — a single small store with `persist` middleware is a better fit than Redux-style ceremony for state this size. |
 | **Zod v4** | One schema is the single source of truth for what a "product" is, enforced at the API boundary (`src/api/client.ts`) rather than trusted implicitly through the type system alone. |
 | **Reanimated 4 + Gesture Handler 3** | The carousel's drag/snap runs on the UI thread via worklets; the snap/rubber-band math is extracted as a pure function specifically so it can be unit-tested without a real gesture simulation. |
@@ -89,7 +109,7 @@ stock photography. The manifest and generation prompts are in
 | **AsyncStorage + `@tanstack/query-async-storage-persister`** | The query cache survives a restart. Originally MMKV-backed; replaced after repeated native module errors — see [Engineering Challenges](#engineering-challenges). |
 | **dependency-cruiser** | Encodes the architecture boundaries below as a CI-enforced rule set instead of a convention reviewers have to trust. |
 | **Jest (`jest-expo`) + React Native Testing Library** | Unit and component coverage, querying by role/label/text rather than `testID`, per this repo's own testing rule. |
-| **Maestro** | The one tool here that drives a real simulator/emulator — the only way to catch real gesture arbitration and a genuine process-restart, which Jest/RNTL cannot simulate. |
+| **Maestro** | Drives a real simulator/emulator build, which is what caught real gesture arbitration and a genuine process-restart — both structurally outside what Jest/RNTL can simulate. |
 
 ## Architecture & Data Flow
 
@@ -130,16 +150,23 @@ in-memory fixtures, not a real network API** — `createCatalogueApi` is
 designed so a real HTTP client could be swapped in behind the same
 interface without touching a screen, but that swap hasn't been built.
 
-**Ownership boundaries** (enforced by `dependency-cruiser` in CI, not just
-stated):
+**Ownership boundaries.** Import direction is enforced in CI by
+[`dependency-cruiser`](.dependency-cruiser.cjs) — `ui/` may never import
+`app/` or `components/`, the data layer (`api/`, `store/`) may never import
+from presentation, and no circular imports are allowed. A failing rule fails
+the build, not just a review comment. The rest of the boundaries below are
+code-review conventions, not lint-enforced — nothing currently stops a new
+screen from breaking one, only the test suite and manual review would catch
+it:
 
 - Routes in `src/app/` stay thin — logic lives in `api/`, `store/`,
   `components/`, `ui/`.
 - Server data is only ever read through the TanStack Query hooks in
   `src/api/queries.tsx`; it is never copied into the Zustand store.
 - Client state (wishlist ids) lives only in `src/store/wishlist.ts`.
-  Product data — price, stock, images — always comes from the query cache,
-  so a wishlisted item can never show stale data.
+  Product data — price, stock, images — is never copied into that store;
+  a wishlisted row looks up the current product from the query cache by id,
+  the same cache every other screen reads from.
 - All API data passes through the Zod schema at the boundary
   (`src/api/client.ts`) before anything else sees it.
 - Styling only goes through Tamagui tokens and theme keys
@@ -176,15 +203,19 @@ found and fixed.
   swapping that one control for gesture-handler's own `LegacyPressable` —
   scoped to the single control that conflicted, with the fix and its
   `@deprecated`-but-only-one-that-resolves-at-runtime caveat noted inline.
-- **Android system back broke on real hardware input.** Enabling Android's
-  predictive-back gesture *animation* as native polish caused a single back
-  action — hardware key or edge-swipe, reproduced twice — to skip the
-  screen directly underneath and exit straight to the Android home screen,
-  instead of returning to it. Root cause: `react-native-screens@4.30.1`
-  wasn't correctly intercepting the new `OnBackInvokedCallback` model
-  before the Activity finished itself. Reverted
-  (`predictiveBackGestureEnabled: false`), re-verified fixed via both the
-  hardware key and the edge-swipe gesture from a clean launch. Reliable
+- **Android system back broke under real emulator input.** Enabling
+  Android's predictive-back gesture *animation* as native polish caused a
+  single back action — via the Android emulator's (Pixel 6 Pro, API 34)
+  hardware-key equivalent or its edge-swipe gesture, reproduced twice, not
+  on a physical device — to skip the screen directly underneath and exit
+  straight to the Android home screen, instead of returning to it. The
+  regression and its fix were experimentally verified; the suspected
+  mechanism, from reading the generated manifest and this version's source
+  (not an isolated reproduction in `react-native-screens` itself), is that
+  `react-native-screens@4.30.1` doesn't correctly intercept the new
+  `OnBackInvokedCallback` model before the Activity finishes itself.
+  Reverted (`predictiveBackGestureEnabled: false`), re-verified fixed via
+  both input methods from a clean launch, on the same emulator. Reliable
   navigation took priority over the animation; predictive-back is a known,
   documented limitation, not something claimed as working.
 - **Visual refinement, verified rather than eyeballed.** Touch targets
@@ -270,15 +301,17 @@ npm install
 npx expo run:ios      # or: npx expo run:android
 ```
 
-This builds and installs a **development build** — required because the
-app has native modules (Gesture Handler, Reanimated, Screens,
-`expo-splash-screen`) that Continuous Native Generation needs to compile in.
-**Expo Go has not been verified end-to-end against the current build** —
-the native splash-screen customization added in a later phase specifically
-needs the project's own compiled native config, which Expo Go's generic
-runtime doesn't carry. If you try Expo Go directly and hit any issue, fall
-back to the development build above, which is the path that has actually
-been confirmed working.
+This builds and installs a **development build** — the verified path for
+this project. Expo Go bundles most of the native modules this app uses
+(Gesture Handler, Reanimated, Screens are all in Expo Go's standard native
+module set), but it runs against Expo Go's own generic native shell, not
+this project's own compiled `app.json` config — so it cannot show this
+project's own native splash-screen customization (the `expo-splash-screen`
+plugin config that produces the themed wordmark/monogram image and
+background color before any JS runs). **Expo Go has not been verified
+end-to-end against the current build.** If you try Expo Go directly and hit
+any issue, fall back to the development build above, which is the path
+that has actually been confirmed working.
 
 Once installed, running `npx expo start --dev-client` and pressing `i`
 (iOS Simulator) or `a` (Android emulator) relaunches against an existing
@@ -297,8 +330,10 @@ build without rebuilding.
   a couple of attempts before settling into a visible "Try again" state
   rather than retrying forever with growing backoff.
 - **`useIsWishlisted(id)` is a per-id selector** — toggling one product's
-  heart re-renders only that card, not the whole grid, measured directly
-  with `React.Profiler` rather than assumed from the selector pattern alone.
+  heart re-renders only the `ProductCard` subscribed to that id. Measured
+  directly with `React.Profiler` against the specific cards under test, not
+  assumed from the selector pattern alone; the full catalogue grid's
+  re-render behavior under a toggle wasn't separately profiled.
 - **Haptic feedback lives in the UI layer, not the Zustand store's
   `toggle()`** — even though every call site wants the same feedback.
   Many tests call `useWishlistStore.getState().toggle()` directly, and
@@ -311,8 +346,9 @@ build without rebuilding.
   skip it rather than fight it.
 - **The splash screen is Native Stage A + JS Stage B, not one layer.**
   `expo-splash-screen` holds the native splash; a JS overlay
-  (`StartupBrand`) takes over on its own first `onLayout` — a real
-  post-paint signal — and dismisses the native splash itself. A
+  (`StartupBrand`) takes over on its own first `onLayout` — a first-layout
+  readiness signal, not a guaranteed post-paint one — and dismisses the
+  native splash itself from there. A
   module-level `let`, not a `useRef`, guards the "once per cold start"
   behavior, because a ref resets on any remount of the component (or the
   root layout around it) while a module-scope flag only resets on a true
@@ -347,12 +383,12 @@ behind every decision above, including the ones not repeated here.
   to the running app was not observed end-to-end.
 - **TalkBack (Android) and the carousel's VoiceOver gesture-alternative
   action were not tested.** Reduced motion is covered by an automated unit
-  test, but not by an on-device accessibility-setting run.
+  test, but not by a simulator-based accessibility-setting run.
 - **No production-reachable API error-injection path exists**, so several
   error-state scenarios (a background refetch failure, offline cache
   restoration) are exercised only in Jest, not against the running app.
 - **Predictive back (Android)** was attempted, found to break ordinary
-  back navigation under real on-device test, and was reverted — a
+  back navigation under real emulator test, and was reverted — a
   candidate for future work once the `react-native-screens` /
   `OnBackInvokedCallback` integration is better understood, not shipped.
 - **No real backend.** The catalogue API is in-memory fixtures behind an
@@ -364,13 +400,10 @@ behind every decision above, including the ones not repeated here.
 
 ## AI Assistance
 
-This is a personal sample — every commit in this repo's history lands on a
-handful of days. It was built with [Claude Code](https://claude.com/claude-code)
-assistance: the brief, every design and architecture decision, and every
-review pass were directed and reviewed by the author; every diff was
-reviewed before being committed, and the test suite plus a senior-engineer-
-style review pass were run before writing documentation. This README itself
-was drafted the same way — from the actual code, tests, and
+This is a personal sample, built with [Claude Code](https://claude.com/claude-code)
+assistance: the author wrote the brief, directed every design and
+architecture decision, and reviewed every diff before it was committed.
+This README was drafted the same way — from the actual code, tests, and
 [`docs/HANDOVER.md`](docs/HANDOVER.md) development log, under direction and
 review, not from memory or template text. No fake metrics, and no claim
 here that the linked code doesn't back up directly.

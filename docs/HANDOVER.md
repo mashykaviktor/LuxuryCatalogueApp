@@ -23,17 +23,17 @@ duplicate them.
 
 ## 1. Project objective and context
 
-This is a personal portfolio code sample (not a take-home assignment) built
-to demonstrate senior/lead React Native engineering for **MILE**, a
-members-only luxury commerce app, and similar roles. The audience is an
-experienced RN engineering team spending 10–20 minutes evaluating the repo.
-Three competencies need to show clearly: senior RN engineering, design-system
-ownership (Tamagui, hand-authored tokens/variants), and luxury mobile
-product/visual quality. See `docs/BRIEF.md` §1 for the original framing.
+This is an independently initiated personal portfolio project — a
+members-only luxury commerce catalogue app, built to demonstrate senior-level
+React Native engineering. The intended reader is an experienced RN engineer
+spending 10–20 minutes evaluating the repo. Three competencies need to show
+clearly: senior RN engineering, design-system ownership (Tamagui,
+hand-authored tokens/variants), and luxury mobile product/visual quality.
+See `docs/BRIEF.md` §1 for the original framing.
 
-**Current submission deadline: Monday 2026-12-07.** (The brief's original
+**Current target completion date: Monday 2026-12-07.** (The brief's original
 target of Friday 2026-12-04 was for Stage A/MUST+SHOULD scope, which shipped
-and merged on that date — see §4. The deadline above is the one that applies
+and merged on that date — see §4. The date above is the one that applies
 to the Stage B–F "luxury refinement" work this handover is about.)
 
 As of this handover: **Stage A is merged** (PR #1, into `main`). **Stage B
@@ -143,8 +143,8 @@ extra config).
   visual refinement prompt will be supplied in the next session; this
   handover's job is to make that session self-sufficient, not to start that
   work.
-- **Submission deadline: Monday 2026-12-07** (unchanged from §1 — two days
-  out as of this update).
+- **Target completion date: Monday 2026-12-07** (unchanged from §1 — two
+  days out as of this update).
 
 ## 5. Stage B — mobile correctness (complete)
 
@@ -852,7 +852,7 @@ every capture this session and the ones before it) — not yet done in any
 session, since none of these captures were intended as final portfolio
 assets.
 
-## 7g. Phase D.7 — final engineering hardening & MILE alignment (2026-12-05, complete)
+## 7g. Phase D.7 — final engineering hardening & capability alignment (2026-12-05, complete)
 
 A senior-level audit pass across seven workstreams (design-system sizing,
 reusable icon primitives, vector icons, Android polish, dependency
@@ -1105,13 +1105,16 @@ While testing back navigation, found that a **single back action — via
 either the hardware back key or an edge-swipe gesture, reproduced twice
 independently from a clean force-stopped launch — skipped the catalogue
 screen entirely and exited straight to the Android home screen**, instead
-of returning to the screen directly underneath in the stack. Root cause,
-confirmed by reading the code (no custom `BackHandler` anywhere in
-`src/app/`): `android:enableOnBackInvokedCallback="true"` in the generated
-manifest, produced by `app.json`'s `predictiveBackGestureEnabled: true`
-(added in §7g, commit `d6b4873`) — the new Android predictive-back
-callback model wasn't being correctly intercepted by react-native-screens
-(`4.30.1`) before falling through to the Activity finishing itself. This
+of returning to the screen directly underneath in the stack. The regression
+itself and its fix (below) are experimentally verified; the suspected
+mechanism — read from the code (no custom `BackHandler` anywhere in
+`src/app/`), not isolated in a standalone reproduction against
+`react-native-screens` itself — is `android:enableOnBackInvokedCallback="true"`
+in the generated manifest, produced by `app.json`'s
+`predictiveBackGestureEnabled: true` (added in §7g, commit `d6b4873`): the
+new Android predictive-back callback model appears not to be correctly
+intercepted by react-native-screens (`4.30.1`) before falling through to the
+Activity finishing itself. This
 is exactly what §7g's own text warned about ("attempted for real, not
 assumed clean") — on actual test, it didn't just lack the animation, it
 broke ordinary back navigation, a core journey.
@@ -1142,7 +1145,7 @@ ordinary one-level back navigation under test. Reliable navigation takes
 priority. Predictive-back support is a known, documented limitation and a
 candidate for future work once the react-native-screens/
 `OnBackInvokedCallback` integration issue is actually understood — not to
-be claimed as working in the README or the MILE alignment matrix.
+be claimed as working in the README or the capability alignment matrix.
 
 **Not verified this session (static-screenshot methods can't establish
 these):** Android's `android_ripple` visual feedback and haptics — both
@@ -1154,7 +1157,7 @@ available here.
 arch` → 0 violations. Commit `0cf3b7c` pushed to `feat/luxury-refinement`;
 CI confirmed green keyed to that exact SHA via `gh run view`.
 
-## 7i. Phase E — final closure, acceptance matrix, and MILE alignment
+## 7i. Phase E — final closure, acceptance matrix, and capability alignment
 (2026-12-05, complete for this round)
 
 **Owner-performed Manual QA Session 2 (iOS, Dynamic Type/VoiceOver/Reduced
@@ -1212,25 +1215,25 @@ Jest. Per this phase's own rule ("do not introduce permanent debug
 controls"), no workaround was added. This is a real, articulable gap for
 Phase E.8 or Phase F to decide on, not a silent omission.
 
-### MILE alignment matrix (evidence-based, against the actual JD)
+### Engineering capability and verification matrix (evidence-based, against this project's own technical objectives)
 
 | Area | Status | Evidence |
 |---|---|---|
 | Tamagui design system ownership | Demonstrated | Token architecture, `Button`/`IconButton`/`Badge` variants, `MIN_TOUCH_TARGET` single-sourced, light/dark themes verified on-device both platforms. Web platform not targeted — scope decision, stated honestly. |
 | Gesture-driven UX, carousel | Demonstrated | Reanimated/Gesture Handler carousel, verified swiping/pagination/boundaries on real iOS and Android runtimes this phase. |
-| Haptics | Partially demonstrated | `Haptics.impactAsync` wired on wishlist toggles; not a first-class "timing/intensity" system as the JD's bar implies. |
+| Haptics | Partially demonstrated | `Haptics.impactAsync` wired on wishlist toggles; not a first-class "timing/intensity" system as a production-grade bar would imply. |
 | Re-render discipline (Zustand) | Demonstrated | Per-product selectors measured via `React.Profiler`, not inferred (§7g). |
 | React Compiler, Redux | Deliberately outside scope | Explicit project decision — no checklist-driven adoption without a real need. |
 | TanStack Query v5 + persistence | Demonstrated | `react-query-persist-client`, buster-based cache invalidation, `gcTime` matched to persist `maxAge` — real, considered logic, not boilerplate. |
 | Orval codegen, MMKV | Deliberately outside scope | No real backend to codegen against; MMKV considered and rejected in §7g's dependency hygiene pass. |
 | Stripe / Apple Pay / Google Pay | Deliberately outside scope | No commerce backend — explicitly excluded this phase. |
-| Native debugging & build troubleshooting | Demonstrated | This phase's own native QA work **is** direct evidence: resolved a stale CocoaPods lockfile conflict, diagnosed and worked around an NDK/clang-18 compiler crash, and found/root-caused/fixed a real `OnBackInvokedCallback`/react-native-screens integration defect by reading the generated manifest and the library versions — not guessed. |
+| Native debugging & build troubleshooting | Demonstrated | This phase's own native QA work **is** direct evidence: resolved a stale CocoaPods lockfile conflict, diagnosed and worked around an NDK/clang-18 compiler crash, and found/fixed a real `OnBackInvokedCallback`/react-native-screens integration defect — the regression and fix experimentally verified, the suspected internal mechanism inferred from the generated manifest and library version, not isolated in a standalone reproduction. |
 | Implementing custom native modules / JSI / Fabric / TurboModules | Not demonstrated | This project uses only off-the-shelf Expo/community modules; no custom native module, JSI binding, Fabric component, or TurboModule was written. The row above is debugging experience with existing native code, not authorship of new native code — a distinct skill, not claimed here. |
-| Android polish to iOS's standard | Partially demonstrated | Predictive back was attempted, found to **break core navigation** under real on-device test, and was correctly reverted rather than shipped half-working — itself a demonstration of the judgment the JD asks for ("know the difference between code that works and code that's right"). Ripple, edge-to-edge, and type rendering remain unverified this round. |
-| Dependency-graph tooling (dependency-cruiser) | Demonstrated | Directly named in the JD; wired into CI, verified to actually catch violations (§7g), re-run clean this phase. |
+| Android polish to iOS's standard | Partially demonstrated | Predictive back was attempted, found to **break core navigation** under real on-device test, and was correctly reverted rather than shipped half-working — itself a demonstration of the kind of judgment a senior engineering bar asks for ("know the difference between code that works and code that's right"). Ripple, edge-to-edge, and type rendering remain unverified this round. |
+| Dependency-graph tooling (dependency-cruiser) | Demonstrated | A stated project objective; wired into CI, verified to actually catch violations (§7g), re-run clean this phase. |
 | EAS build pipeline, OTA | Deliberately outside scope | No EAS project configured — out of scope for a sample this size. |
 | Storybook | Deliberately outside scope | Explicitly excluded by this phase's own rules. |
-| Testing discipline | Demonstrated | 133 RNTL/Jest tests (post Phase E.8), role/label queries (not testID), a measured re-render test, contrast test for the danger tone. No Appium/WebdriverIO — listed only as a JD bonus, not a requirement. |
+| Testing discipline | Demonstrated | 133 RNTL/Jest tests (post Phase E.8), role/label queries (not testID), a measured re-render test, contrast test for the danger tone. No Appium/WebdriverIO — listed only as a nice-to-have, not a requirement. |
 | Expo/EAS prebuild lifecycle, diagnosing build failures | Demonstrated | This phase's own troubleshooting — stale `Podfile.lock`, `expo prebuild --clean` regenerating the manifest correctly, diagnosing a transient NDK crash — is real, first-hand evidence, not a claim. |
 | Bonus: analytics, Branch, push, Appium | Not demonstrated | Out of scope; not claimed. |
 
@@ -1304,8 +1307,8 @@ review that opened this phase): the acceptance matrix's "Back navigation,
 existing screen underneath" row no longer implies iOS ever failed — only
 Android had the predictive-back regression (§7h); the `Button` danger-tone
 row and §7i's own prose now distinguish the shared-token visual sighting
-from direct `Button` verification; the MILE alignment matrix's native-modules
-row is split into "native debugging & build troubleshooting" (demonstrated,
+from direct `Button` verification; the capability alignment matrix's
+native-modules row is split into "native debugging & build troubleshooting" (demonstrated,
 with the §7h evidence) and "implementing custom native modules / JSI /
 Fabric / TurboModules" (not demonstrated — no custom native code exists in
 this project). The Expo Doctor, predictive-back, physical-haptics, and
@@ -1365,10 +1368,11 @@ merged, not marked ready for review, per this phase's own scope freeze.
    Android, cold launch, navigation independence, category filters,
    carousel gestures, wishlist explicit-remove/empty-state, and automatic
    dark theme are all verified via `adb input`/`keyevent`; a real
-   predictive-back navigation defect was found, root-caused, fixed, and
+   predictive-back navigation defect was found, diagnosed (suspected
+   mechanism, not an isolated reproduction — see §7h), fixed, and
    re-verified (commit `0cf3b7c`, CI green).
 2. **Phase E is closed for this round (§7i)** — full acceptance matrix and
-   MILE alignment matrix recorded there. Owner-performed Manual QA Session
+   capability alignment matrix recorded there. Owner-performed Manual QA Session
    2 passed what it tested (Dynamic Type AX5 reachability, VoiceOver
    labels/roles); the owner stopped accessibility testing deliberately
    before the carousel VoiceOver action and Reduced Motion checks, not
@@ -1390,7 +1394,7 @@ merged, not marked ready for review, per this phase's own scope freeze.
 6. Do not mark PR #2 ready for review, merge it, or start Phase E.8, E.9,
    or Phase F without the repo owner's explicit go-ahead at that specific
    checkpoint.
-7. **Submission deadline: Monday 2026-12-07** — re-derive the actual days
+7. **Target completion date: Monday 2026-12-07** — re-derive the actual days
    remaining from the current date rather than trusting a number copied
    from an earlier draft of this handover.
 

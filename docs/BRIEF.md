@@ -2,18 +2,19 @@
 
 Repo: https://github.com/mashykaviktor/LuxuryCatalogueApp
 
-A small, polished React Native code sample for senior/lead React Native roles
-(first target: MILE, a members-only luxury commerce app). Reviewers will spend
-10-20 minutes in the repo: the README, the folder structure, 3-4 key files and
-the tests. Optimise for that, not for feature count.
+An independently initiated personal React Native portfolio project: a small,
+polished catalogue app inspired by quiet-luxury, members-only commerce. It
+should read well in a short sitting: the README, the folder structure, 3-4
+key files and the tests. Optimise for that, not for feature count.
 
-Deadline: send to the recruiter by Friday 04.12.2026.
+Target completion: Friday 04.12.2026.
 
 ---
 
 ## 1. Goal
 
-Show, in one small app, the things a senior RN reviewer looks for:
+Show, in one small app, the engineering qualities this project set out to
+demonstrate:
 
 1. Clean architecture: API layer → validated data → query hooks → screens.
 2. Correct state split: server state in TanStack Query, client state in Zustand.
@@ -23,7 +24,7 @@ Show, in one small app, the things a senior RN reviewer looks for:
 6. Meaningful tests and a CI that runs them.
 7. A README that explains decisions and trade-offs honestly.
 
-## 2. Target stack (match the MILE spec)
+## 2. Target stack
 
 - Expo (latest SDK), Expo Router, TypeScript strict
 - Tamagui (custom tokens and themes, not the default config)
@@ -35,7 +36,7 @@ Show, in one small app, the things a senior RN reviewer looks for:
 - Jest (jest-expo) + React Native Testing Library
 - GitHub Actions: typecheck, lint, test
 
-Nice-to-have if time allows (MILE gaps worth closing, clearly labelled as portfolio work):
+Nice-to-have if time allows (clearly labelled as portfolio work):
 - TanStack Query persistence with MMKV (`@tanstack/query-async-storage-persister` or MMKV persister)
 - A typed API client generated from an OpenAPI spec (Orval)
 - A Maestro E2E flow
