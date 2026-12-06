@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+---
+# Establishes the new wishlist row Pressable (navigation) does not conflict
+# with the pre-existing Swipeable (remove-reveal): a swipe must reveal
+# Remove and must NOT navigate to product detail; activating Remove must
+# actually remove the product. (This flow caught a real regression — see
+# docs/HANDOVER.md §7k — where it did navigate; fixed by swapping the row's
+# nav Pressable for gesture-handler's own interop-aware one.)
+- launchApp:
+    clearState: true
+# See 01-catalogue-filter.yaml for why this is an extended, condition-based
+# wait rather than a fixed delay (Android's cold dev-client JS bootstrap plus
+# simulated API latency) — waits for the heart toggle itself (product-data-
+# dependent), not just the store-derived header.
+- extendedWaitUntil:
+    visible: "Add Structured Shoulder Bag to wishlist"
+    timeout: 30000
+- tapOn: "Add Structured Shoulder Bag to wishlist"
+- tapOn: "Wishlist, 1 item"
+- swipe:
+    direction: LEFT
+    from: ".*Structured Shoulder Bag.*"
+- assertVisible:
+    text: "Remove"
+- assertNotVisible: "Box-calf leather, hand-finished edges, brushed gold hardware."
+- tapOn:
+    text: "Remove"
+- assertVisible: "Your wishlist is empty"

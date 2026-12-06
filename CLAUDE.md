@@ -2,8 +2,8 @@
 
 # CLAUDE.md – rules for this repo
 
-This is a personal React Native code sample that will be reviewed by hiring
-teams. Code quality, clarity and honesty matter more than feature count.
+This is an independently initiated personal React Native portfolio project.
+Code quality, clarity and honesty matter more than feature count.
 The full brief is in `docs/BRIEF.md`; read it before planning or coding.
 
 ## How we work

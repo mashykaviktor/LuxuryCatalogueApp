@@ -1,4 +1,27 @@
-import { Text } from '@tamagui/core';
+import { Text, styled } from '@tamagui/core';
+
+const BadgeLabel = styled(Text, {
+  name: 'BadgeLabel',
+  fontFamily: 'body',
+  textTransform: 'uppercase',
+  variants: {
+    tone: {
+      muted: { color: 'colorMuted' },
+      // Small text — accentText, not accent (see tamagui.config.ts and
+      // contrast.test.ts's "accent-colored small text" assertion).
+      accent: { color: 'accentText' },
+      danger: { color: 'dangerText' },
+    },
+    size: {
+      '1': { fontSize: '1' },
+      '2': { fontSize: '2' },
+    },
+  },
+  defaultVariants: {
+    tone: 'muted',
+    size: '1',
+  },
+} as const);
 
 export function Badge({
   label,
@@ -10,13 +33,8 @@ export function Badge({
   size?: '1' | '2';
 }) {
   return (
-    <Text
-      fontFamily="body"
-      fontSize={size}
-      textTransform="uppercase"
-      color={tone === 'accent' ? 'accent' : tone === 'danger' ? 'danger' : 'colorMuted'}
-    >
+    <BadgeLabel tone={tone} size={size}>
       {label}
-    </Text>
+    </BadgeLabel>
   );
 }

@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+---
+# Independent of every other flow: starts with its own clearState, saves one
+# product, then genuinely stops the process (stopApp) and relaunches WITHOUT
+# clearState — only this second launch must preserve the wishlist, proving
+# AsyncStorage persistence survives a real process restart, not just a
+# background/foreground cycle or in-memory navigation.
+- launchApp:
+    clearState: true
+# See 01-catalogue-filter.yaml for why this is an extended, condition-based
+# wait rather than a fixed delay (Android's cold dev-client JS bootstrap plus
+# simulated API latency) — applies after both launches below, each a fresh
+# process; waits for the heart toggle (product-data-dependent), not just the
+# store-derived header, since that's what's tapped next.
+- extendedWaitUntil:
+    visible: "Add Structured Shoulder Bag to wishlist"
+    timeout: 30000
+- tapOn: "Add Structured Shoulder Bag to wishlist"
+- assertVisible: "Wishlist, 1 item"
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Wishlist, 1 item"
+    timeout: 30000
+- tapOn: "Wishlist, 1 item"
+- extendedWaitUntil:
+    visible: ".*Structured Shoulder Bag.*"
+    timeout: 30000

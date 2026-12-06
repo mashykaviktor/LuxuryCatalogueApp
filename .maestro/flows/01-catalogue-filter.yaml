@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+---
+# Deterministic start, then filter by category and assert both inclusion
+# (the matching product appears) and exclusion (a product from a different
+# category does not) — a filter that only hid the UI without actually
+# changing the dataset would still pass a presence-only check.
+- launchApp:
+    clearState: true
+# Android's dev-client cold JS bootstrap plus the catalogue's own simulated
+# API latency can together take longer than assertVisible's default timeout
+# — a real, consistently-reproducible platform characteristic, not a flake —
+# so the first content check is a condition-based extended wait rather than
+# a fixed delay; it also doubles as the inclusion check once loaded.
+- extendedWaitUntil:
+    visible: ".*Structured Shoulder Bag.*"
+    timeout: 30000
+- assertVisible: ".*Leather Loafer.*"
+- tapOn: "Bags"
+- assertVisible: ".*Structured Shoulder Bag.*"
+- assertNotVisible: ".*Leather Loafer.*"
+- tapOn: "Shoes"
+- assertVisible: ".*Leather Loafer.*"
+- assertNotVisible: ".*Structured Shoulder Bag.*"
+- tapOn: "All"
+- assertVisible: ".*Structured Shoulder Bag.*"
+- assertVisible: ".*Leather Loafer.*"

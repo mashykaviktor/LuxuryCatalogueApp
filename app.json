@@ -18,7 +18,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.victormashyka.LuxuryCatalogueApp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -26,7 +27,28 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-image"
+      "expo-image",
+      "@react-native-vector-icons/ionicons",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F3EC",
+          "image": "./assets/splash-wordmark-light.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#141210",
+            "image": "./assets/splash-wordmark-dark.png"
+          },
+          "android": {
+            "image": "./assets/splash-monogram-light.png",
+            "imageWidth": 120,
+            "dark": {
+              "image": "./assets/splash-monogram-dark.png"
+            }
+          }
+        }
+      ]
     ]
   }
 }
